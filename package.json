@@ -1,6 +1,6 @@
 {
   "name": "xhrscribe",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Generate API tests from network traffic. Capture XHR, Fetch & GraphQL and export Jest, Playwright, Cypress & Postman tests.",
   "main": "dist/background.js",
   "directories": {
