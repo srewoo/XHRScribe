@@ -1,96 +1,43 @@
 import React from 'react';
-import {
-  Box,
-  Typography,
-  Paper,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  IconButton,
-  CircularProgress,
-} from '@mui/material';
-import InsertDriveFile from '@mui/icons-material/InsertDriveFile';
-import CheckCircle from '@mui/icons-material/CheckCircle';
-import ErrorIcon from '@mui/icons-material/Error';
-import Description from '@mui/icons-material/Description';
-import Code from '@mui/icons-material/Code';
-import Api from '@mui/icons-material/Api';
-import Delete from '@mui/icons-material/Delete';
+import { Box, Button, IconButton, Typography } from '@mui/material';
+import CheckCircle from '@mui/icons-material/CheckCircleOutline';
+import ErrorIcon from '@mui/icons-material/ErrorOutline';
+import Close from '@mui/icons-material/Close';
+import { formatBytes, plural } from '@/utils/format';
 
-interface ImportedFile {
+export interface ImportedFile {
+  key: string;
   name: string;
-  type: 'har' | 'postman' | 'openapi' | 'insomnia' | 'xhrscribe';
   size: number;
-  endpointCount?: number;
-  status: 'processing' | 'success' | 'error';
-  error?: string;
+  requestCount?: number;
   sessionId?: string;
+  error?: string;
 }
 
 interface ImportHistoryProps {
-  importedFiles: ImportedFile[];
-  onRemoveFile: (fileName: string) => void;
+  files: ImportedFile[];
+  onOpen: (sessionId: string) => void;
+  onDismiss: (key: string) => void;
 }
 
-const getFileIcon = (type: string) => {
-  switch (type) {
-    case 'har': return <InsertDriveFile />;
-    case 'postman': return <Api />;
-    case 'openapi': return <Description />;
-    case 'insomnia': return <Code />;
-    default: return <InsertDriveFile />;
-  }
-};
-
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case 'success': return <CheckCircle color="success" />;
-    case 'error': return <ErrorIcon color="error" />;
-    case 'processing': return <CircularProgress size={20} />;
-    default: return null;
-  }
-};
-
-export default function ImportHistory({ importedFiles, onRemoveFile }: ImportHistoryProps) {
-  if (importedFiles.length === 0) return null;
-
+/** Result of each file handled since the panel was opened. */
+export default function ImportHistory({ files, onOpen, onDismiss }: ImportHistoryProps) {
+  if (files.length === 0) return null;
   return (
-    <Paper elevation={1} sx={{ mb: 2 }}>
-      <Typography variant="subtitle2" sx={{ p: 2, pb: 0 }}>
-        Import History
-      </Typography>
-      <List dense>
-        {importedFiles.map((file, index) => (
-          <ListItem key={index}>
-            <ListItemIcon>
-              {getFileIcon(file.type)}
-            </ListItemIcon>
-            <ListItemText
-              primary={file.name}
-              secondary={
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    {file.type.toUpperCase()} &bull; {(file.size / 1024).toFixed(1)} KB
-                    {file.endpointCount && ` \u2022 ${file.endpointCount} endpoints`}
-                  </Typography>
-                  {file.error && (
-                    <Typography variant="caption" color="error" sx={{ display: 'block' }}>
-                      Error: {file.error}
-                    </Typography>
-                  )}
-                </Box>
-              }
-            />
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              {getStatusIcon(file.status)}
-              <IconButton size="small" onClick={() => onRemoveFile(file.name)}>
-                <Delete fontSize="small" />
-              </IconButton>
-            </Box>
-          </ListItem>
-        ))}
-      </List>
-    </Paper>
+    <Box component="ul" role="status" aria-label="Imported files" sx={{ listStyle: 'none', m: 0, p: 0, mt: 3 }}>
+      {files.map((file) => (
+        <Box component="li" key={file.key} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1, borderBottom: 1, borderColor: 'divider' }}>
+          {file.error ? <ErrorIcon color="error" titleAccess="Failed" /> : <CheckCircle color="success" titleAccess="Imported" />}
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="subtitle2" component="p" noWrap title={file.name}>{file.name}</Typography>
+            <Typography color={file.error ? 'error' : 'text.secondary'} sx={{ overflowWrap: 'anywhere' }}>
+              {file.error ?? `${plural(file.requestCount ?? 0, 'request')} imported, ${formatBytes(file.size)}`}
+            </Typography>
+          </Box>
+          {file.sessionId && <Button variant="outlined" onClick={() => file.sessionId && onOpen(file.sessionId)}>Generate tests</Button>}
+          <IconButton aria-label={`Dismiss ${file.name}`} onClick={() => onDismiss(file.key)}><Close fontSize="small" /></IconButton>
+        </Box>
+      ))}
+    </Box>
   );
 }

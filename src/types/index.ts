@@ -137,7 +137,8 @@ export type AIModel =
   | 'gemini-2.0-flash'           // Gemini 2.0 Flash (cost-efficient)
   // Local Models
   | 'llama-3.2'                  // Latest Llama
-  | 'deepseek-coder';            // Code-specific
+  | 'deepseek-coder'             // Code-specific
+  | 'qwen2.5-coder';             // Code-specific
 
 export interface GenerationOptions {
   framework: TestFramework;
@@ -176,6 +177,22 @@ export interface GenerationProgressCallback {
   (current: number, total: number, stage: string, endpoint?: string): void;
 }
 
+/** What can be counted about a generated suite, rather than guessed. */
+export interface SuiteFacts {
+  /** Undefined when this language has no parser here. */
+  syntaxOk?: boolean;
+  syntaxError?: string;
+  /** Tests that run by default, and those that are opt-in. */
+  tests: number;
+  optional: number;
+  flows: number;
+  endpoints: { covered: number; total: number };
+  /** Endpoint and status pairs the recording held. */
+  responses: { covered: number; total: number };
+  /** Tests by default that check the response's structure. */
+  schemaChecked: number;
+}
+
 export interface GeneratedTest {
   id: string;
   framework: TestFramework;
@@ -191,16 +208,7 @@ export interface GeneratedTest {
     authFlow?: any;
     [key: string]: any;
   };
-  validation?: {
-    overallScore: number;
-    readinessLevel: string;
-    issueCount: number;
-    criticalIssues: number;
-    suggestions: string[];
-    autoFixApplied?: boolean;
-    issuesAutoFixed?: number;
-    scoreBeforeAutoFix?: number;
-  };
+  validation?: SuiteFacts;
 }
 
 export interface Settings {
@@ -267,6 +275,7 @@ export interface BackgroundMessage extends Message {
     | 'GET_SETTINGS'
     | 'EXPORT_TESTS'
     | 'EXPORT_OPENAPI'
+    | 'EXPORT_PACT'
     | 'EXPORT_GRAPHQL_SCHEMA'
     | 'EXPORT_ENV_FILE'
     | 'EXPORT_SECURITY_REPORT'

@@ -4,6 +4,13 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+/** JSON with sorted keys at every level, so equal options give equal text. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => (item !== null && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : item)) ?? '';
+}
+
 export class CacheService {
   private static instance: CacheService;
   private cache: Map<string, CacheEntry> = new Map();
@@ -154,8 +161,8 @@ export class CacheService {
 
   // Generate cache key for AI requests. Uses a stable string hash (not btoa,
   // which throws on non-Latin1 input such as Unicode request bodies).
-  static generateKey(sessionId: string, options: any): string {
-    const optionsString = JSON.stringify(options, Object.keys(options).sort());
+  static generateKey(sessionId: string, options: unknown): string {
+    const optionsString = stableJson(options);
     let hash = 5381;
     for (let i = 0; i < optionsString.length; i++) {
       hash = ((hash << 5) + hash + optionsString.charCodeAt(i)) | 0; // djb2

@@ -68,8 +68,6 @@ jspm_packages/
 
 # Test files
 *.test.js
-*.test.ts
-*.test.tsx
 test-results/
 
 # Chrome extension specific

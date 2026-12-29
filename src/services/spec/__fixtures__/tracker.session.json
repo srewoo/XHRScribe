@@ -1,0 +1,365 @@
+{
+ "id": "session_1798537725390",
+ "name": "Recording - 127.0.0.1",
+ "url": "http://api.example.test/",
+ "startTime": 1798537725390,
+ "tabId": 651358367,
+ "status": "stopped",
+ "requests": [
+  {
+   "id": "13372.3",
+   "url": "http://api.example.test/me",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069766.846,
+   "requestHeaders": {
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 401,
+   "duration": 1.0240001678466797,
+   "responseSize": 212,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"message\":\"Login required\"}"
+  },
+  {
+   "id": "13372.4",
+   "url": "http://api.example.test/session",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555069768.198,
+   "requestHeaders": {
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"username\":\"qa.lead\",\"password\":\"***MASKED***\"}",
+   "status": 204,
+   "responseHeaders": {
+    "set-cookie": "***MASKED***"
+   },
+   "duration": 0.7360000610351562,
+   "responseSize": 197
+  },
+  {
+   "id": "13372.5",
+   "url": "http://api.example.test/me",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069769.0870001,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 1.1409997940063477,
+   "responseSize": 265,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":7,\"username\":\"qa.lead\",\"display_name\":\"QA Lead\",\"roles\":[\"editor\"],\"manager_id\":null}"
+  },
+  {
+   "id": "13372.6",
+   "url": "http://api.example.test/projects",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069770.424,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 0.8489999771118164,
+   "responseSize": 289,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "[{\"id\":1,\"key\":\"OPS\",\"title\":\"Operations\",\"archived\":false},{\"id\":2,\"key\":\"WEB\",\"title\":\"Website\",\"archived\":true}]"
+  },
+  {
+   "id": "13372.7",
+   "url": "http://api.example.test/projects/1/tasks?status=open&status=blocked&sort=due",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069771.422,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 1.2669999599456787,
+   "responseSize": 487,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"items\":[{\"id\":101,\"project_id\":1,\"title\":\"Rotate keys\",\"state\":\"open\",\"assignee_id\":7,\"due\":\"2031-03-01\",\"created_at\":\"2026-12-29T09:48:45.260Z\"},{\"id\":102,\"project_id\":1,\"title\":\"Patch hosts\",\"state\":\"blocked\",\"assignee_id\":null,\"due\":\"2031-03-02\",\"created_at\":\"2026-12-29T09:48:45.260Z\"}],\"next_cursor\":null}"
+  },
+  {
+   "id": "13372.8",
+   "url": "http://api.example.test/projects/1/tasks",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555069772.881,
+   "requestHeaders": {
+    "Content-Type": "application/json",
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "requestBody": "{\"title\":\"Renew certificate\",\"assignee_id\":7,\"due\":\"2031-06-01\"}",
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 201,
+   "duration": 1.1469998359680176,
+   "responseSize": 322,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":104,\"project_id\":1,\"title\":\"Renew certificate\",\"state\":\"open\",\"assignee_id\":7,\"due\":\"2031-06-01\",\"created_at\":\"2026-12-29T09:48:46.017Z\"}"
+  },
+  {
+   "id": "13372.9",
+   "url": "http://api.example.test/projects/1/tasks/104",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069774.1980002,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 1.000999927520752,
+   "responseSize": 317,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":104,\"project_id\":1,\"title\":\"Renew certificate\",\"state\":\"open\",\"assignee_id\":7,\"due\":\"2031-06-01\",\"created_at\":\"2026-12-29T09:48:46.017Z\"}"
+  },
+  {
+   "id": "13372.10",
+   "url": "http://api.example.test/projects/1/tasks/104",
+   "method": "PUT",
+   "type": "Fetch",
+   "timestamp": 1555069775.353,
+   "requestHeaders": {
+    "Content-Type": "application/json",
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "requestBody": "{\"title\":\"Renew all certificates\",\"assignee_id\":null,\"due\":\"2031-07-01\"}",
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 1.446000099182129,
+   "responseSize": 325,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":104,\"project_id\":1,\"title\":\"Renew all certificates\",\"state\":\"open\",\"assignee_id\":null,\"due\":\"2031-07-01\",\"created_at\":\"2026-12-29T09:48:46.017Z\"}"
+  },
+  {
+   "id": "13372.11",
+   "url": "http://api.example.test/projects/1/tasks/104/comments",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555069777.0730002,
+   "requestHeaders": {
+    "Content-Type": "application/json",
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "requestBody": "{\"text\":\"Ordered the new one\"}",
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 201,
+   "duration": 1.0099999904632568,
+   "responseSize": 237,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":105,\"text\":\"Ordered the new one\",\"author\":\"qa.lead\"}"
+  },
+  {
+   "id": "13372.12",
+   "url": "http://api.example.test/projects/1/tasks/104/comments",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069778.306,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 0.9509999752044678,
+   "responseSize": 234,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "[{\"id\":105,\"text\":\"Ordered the new one\",\"author\":\"qa.lead\"}]"
+  },
+  {
+   "id": "13372.13",
+   "url": "http://api.example.test/projects/1/tasks/104/complete",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555069779.483,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 0.805999755859375,
+   "responseSize": 325,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":104,\"project_id\":1,\"title\":\"Renew all certificates\",\"state\":\"done\",\"assignee_id\":null,\"due\":\"2031-07-01\",\"created_at\":\"2026-12-29T09:48:46.017Z\"}"
+  },
+  {
+   "id": "13372.14",
+   "url": "http://api.example.test/projects/1/tasks/104/complete",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555069780.431,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 409,
+   "duration": 0.6700000762939453,
+   "responseSize": 214,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"message\":\"Task is already done\"}"
+  },
+  {
+   "id": "13372.15",
+   "url": "http://api.example.test/projects/1/tasks/104",
+   "method": "DELETE",
+   "type": "Fetch",
+   "timestamp": 1555069781.2580001,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 200,
+   "duration": 0.4509999752044678,
+   "responseSize": 190,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"deleted\":true}"
+  },
+  {
+   "id": "13372.16",
+   "url": "http://api.example.test/projects/1/tasks/104",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069781.8140001,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 404,
+   "duration": 0.8389997482299805,
+   "responseSize": 209,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"message\":\"Task not found\"}"
+  },
+  {
+   "id": "13372.17",
+   "url": "http://api.example.test/projects/1/tasks",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555069782.835,
+   "requestHeaders": {
+    "Content-Type": "application/json",
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "requestBody": "{\"title\":\"\",\"due\":\"soon\"}",
+   "responseHeaders": {
+    "content-type": "application/json"
+   },
+   "status": 400,
+   "duration": 0.5260000228881836,
+   "responseSize": 265,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"message\":\"Invalid task\",\"fields\":{\"title\":\"is required\",\"due\":\"must be a date\"}}"
+  },
+  {
+   "id": "13372.18",
+   "url": "http://api.example.test/projects/1/report.csv",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555069783.509,
+   "requestHeaders": {
+    "Accept": "*/*",
+    "Cookie": "***MASKED***"
+   },
+   "responseHeaders": {
+    "content-type": "text/csv"
+   },
+   "status": 200,
+   "duration": 1.003999948501587,
+   "responseSize": 221,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "id,title\n101,Rotate keys\n102,Patch hosts\n103,Old audit\n"
+  }
+ ]
+}

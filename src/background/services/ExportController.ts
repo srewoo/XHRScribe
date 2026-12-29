@@ -1,7 +1,10 @@
 import { RecordingSession, TestFramework } from '@/types';
-import { SchemaExtractor } from '@/services/SchemaExtractor';
 import { GraphQLSchemaInference } from '@/services/GraphQLSchemaInference';
-import { EnvironmentExtractor } from '@/services/EnvironmentExtractor';
+import { envFile } from '@/services/project/envFile';
+import { openApiSpec } from '@/services/spec/export/openapi';
+import { pactContract } from '@/services/spec/export/pact';
+import { normalizeSession } from '@/services/spec/httpBody';
+import { buildPlan } from '@/services/spec/planner';
 import { SecurityTestGenerator } from '@/services/SecurityTestGenerator';
 
 type ExportResponse = { success: boolean; error?: string; [k: string]: any };
@@ -20,19 +23,27 @@ export class ExportController {
 
   openAPI(session: RecordingSession): ExportResponse {
     try {
-      const extractor = SchemaExtractor.getInstance();
-      const spec = extractor.extractOpenAPISpec(session);
-      const json = extractor.exportAsJSON(spec);
-      return { success: true, content: json, spec };
+      const spec = openApiSpec(session);
+      return { success: true, content: JSON.stringify(spec, null, 2), spec };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : 'OpenAPI export failed' };
+    }
+  }
+
+  pact(session: RecordingSession): ExportResponse {
+    try {
+      const pact = pactContract(session);
+      if ((pact.interactions as unknown[]).length === 0) return { success: false, error: 'This session has no requests a contract can describe.' };
+      return { success: true, content: JSON.stringify(pact, null, 2) };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Pact export failed' };
     }
   }
 
   graphQL(session: RecordingSession): ExportResponse {
     try {
       const inferrer = GraphQLSchemaInference.getInstance();
-      const schema = inferrer.inferSchema(session);
+      const schema = inferrer.inferSchema(normalizeSession(session));
       return { success: true, content: schema.sdl, schema };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : 'GraphQL schema export failed' };
@@ -41,9 +52,8 @@ export class ExportController {
 
   envFile(session: RecordingSession): ExportResponse {
     try {
-      const extractor = EnvironmentExtractor.getInstance();
-      const result = extractor.extractVariables(session);
-      return { success: true, content: result.envFile, variables: result.variables, environments: result.environments };
+      // The same variables the generated tests read.
+      return { success: true, content: envFile(buildPlan(session).suite.env) };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : 'Environment extraction failed' };
     }
@@ -52,7 +62,7 @@ export class ExportController {
   securityReport(session: RecordingSession, framework?: TestFramework): ExportResponse {
     try {
       const generator = SecurityTestGenerator.getInstance();
-      const suites = generator.generateSecurityTests(session);
+      const suites = generator.generateSecurityTests(normalizeSession(session));
       const testCodes = suites.map(suite => generator.generateSecurityTestCode(suite, framework || 'jest'));
       const overallRisk = suites.length > 0
         ? Math.round(suites.reduce((sum, s) => sum + s.riskScore, 0) / suites.length)

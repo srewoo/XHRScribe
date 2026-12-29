@@ -1,97 +1,114 @@
 import { Logger } from '@/services/logging/Logger';
 
-export interface CorrectionPattern {
-  original: string;
-  corrected: string;
-  context: string; // framework name
+/** Lines the user replaced, with enough of the lines around them to find the spot again. */
+export interface Correction {
+  framework: string;
+  before: string[];
+  after: string[];
   timestamp: number;
-  frequency: number;
 }
 
-const MAX_PATTERNS = 50;
-const STORAGE_KEY = '_correction_patterns';
+const MAX_CORRECTIONS = 100;
+const MAX_CONTEXT = 6;
+const MAX_LINES = 4000;
+/** The old format stored single lines and was never applied. */
+const STORAGE_KEY = '_corrections_v2';
 
+interface Hunk { start: number; end: number; lines: string[] }
+
+/** The changed stretches between two files, by longest common subsequence. */
+function diff(before: string[], after: string[]): Hunk[] {
+  let head = 0;
+  while (head < before.length && head < after.length && before[head] === after[head]) head++;
+  let tail = 0;
+  while (tail < before.length - head && tail < after.length - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  const a = before.slice(head, before.length - tail);
+  const b = after.slice(head, after.length - tail);
+  if (a.length * b.length > 4_000_000) return [{ start: head, end: head + a.length, lines: b }];
+
+  const lengths = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) lengths[i][j] = a[i] === b[j] ? lengths[i + 1][j + 1] + 1 : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+  }
+  const hunks: Hunk[] = [];
+  let open: Hunk | undefined;
+  const change = (i: number): Hunk => {
+    if (!open) { open = { start: head + i, end: head + i, lines: [] }; hunks.push(open); }
+    return open;
+  };
+  for (let i = 0, j = 0; i < a.length || j < b.length;) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { open = undefined; i++; j++; }
+    else if (j >= b.length || (i < a.length && lengths[i + 1][j] >= lengths[i][j + 1])) { change(i).end = head + i + 1; i++; }
+    else { change(i).lines.push(b[j]); j++; }
+  }
+  return hunks;
+}
+
+/** Where `block` occurs in `lines`, stopping after the second match. */
+function positions(lines: string[], block: string[]): number[] {
+  const found: number[] = [];
+  for (let i = 0; i + block.length <= lines.length && found.length < 2; i++) {
+    if (block.every((line, k) => lines[i + k] === line)) found.push(i);
+  }
+  return found;
+}
+
+/** Widens a change until its place in the file is unmistakable. */
+function anchored(lines: string[], { start, end, lines: replacement }: Hunk): Pick<Correction, 'before' | 'after'> | undefined {
+  for (let context = 1; context <= MAX_CONTEXT; context++) {
+    const from = Math.max(0, start - context);
+    const to = Math.min(lines.length, end + context);
+    const before = lines.slice(from, to);
+    if (positions(lines, before).length === 1) return { before, after: [...lines.slice(from, start), ...replacement, ...lines.slice(end, to)] };
+  }
+  return undefined;
+}
+
+export interface Applied { code: string; count: number }
+
+/** Remembers how the user edited generated code and makes the same edits next time. */
 export class CorrectionTracker {
   private static instance: CorrectionTracker;
 
-  private constructor() {}
-
   static getInstance(): CorrectionTracker {
-    if (!CorrectionTracker.instance) {
-      CorrectionTracker.instance = new CorrectionTracker();
-    }
+    CorrectionTracker.instance ??= new CorrectionTracker();
     return CorrectionTracker.instance;
   }
 
-  async recordCorrection(originalCode: string, editedCode: string, framework: string): Promise<void> {
-    const diffs = this.computeLineDiffs(originalCode, editedCode);
-    if (diffs.length === 0) return;
+  /** Returns how many edits were saved. */
+  async recordCorrection(original: string, edited: string, framework: string): Promise<number> {
+    const lines = original.split('\n');
+    const next = edited.split('\n');
+    if (lines.length > MAX_LINES || next.length > MAX_LINES) throw new Error(`files over ${MAX_LINES} lines can't be compared`);
+    const timestamp = Date.now();
+    const found = diff(lines, next).flatMap((hunk) => {
+      const correction = anchored(lines, hunk);
+      return correction ? [{ ...correction, framework, timestamp }] : [];
+    });
+    if (found.length === 0) return 0;
+    const replaced = new Set(found.map(({ before }) => before.join('\n')));
+    const kept = (await this.load()).filter((old) => old.framework !== framework || !replaced.has(old.before.join('\n')));
+    await chrome.storage.local.set({ [STORAGE_KEY]: [...found, ...kept].slice(0, MAX_CORRECTIONS) });
+    Logger.getInstance().info(`Saved ${found.length} corrections`, null, 'CorrectionTracker');
+    return found.length;
+  }
 
-    const patterns = await this.getPatterns();
-
-    for (const diff of diffs) {
-      const existing = patterns.find(
-        p => p.original === diff.original && p.corrected === diff.corrected && p.context === framework
-      );
-      if (existing) {
-        existing.frequency++;
-        existing.timestamp = Date.now();
-      } else {
-        patterns.push({
-          original: diff.original,
-          corrected: diff.corrected,
-          context: framework,
-          timestamp: Date.now(),
-          frequency: 1,
-        });
-      }
+  /** Repeats saved edits where the same lines come back exactly once. Oldest first, as they were made. */
+  async apply(code: string, framework: string): Promise<Applied> {
+    const corrections = (await this.load()).filter((item) => item.framework === framework).reverse();
+    let lines = code.split('\n');
+    let count = 0;
+    for (const { before, after } of corrections) {
+      const [at, second] = positions(lines, before);
+      if (at === undefined || second !== undefined) continue;
+      lines = [...lines.slice(0, at), ...after, ...lines.slice(at + before.length)];
+      count++;
     }
-
-    // Keep top patterns by frequency, capped at MAX_PATTERNS
-    patterns.sort((a, b) => b.frequency - a.frequency);
-    const trimmed = patterns.slice(0, MAX_PATTERNS);
-
-    await chrome.storage.local.set({ [STORAGE_KEY]: trimmed });
-    Logger.getInstance().info(`Recorded ${diffs.length} correction patterns`, null, 'CorrectionTracker');
+    return { code: lines.join('\n'), count };
   }
 
-  async getTopPatterns(limit = 3): Promise<CorrectionPattern[]> {
-    const patterns = await this.getPatterns();
-    return patterns.slice(0, limit);
-  }
-
-  buildFewShotExamples(patterns: CorrectionPattern[]): string {
-    if (patterns.length === 0) return '';
-
-    const examples = patterns.map((p, i) =>
-      `Example ${i + 1} (seen ${p.frequency}x):\nBEFORE:\n${p.original}\nAFTER:\n${p.corrected}`
-    ).join('\n\n');
-
-    return `\n\nLEARNED CORRECTIONS (apply these patterns):\n${examples}\n`;
-  }
-
-  private computeLineDiffs(original: string, edited: string): Array<{ original: string; corrected: string }> {
-    const origLines = original.split('\n');
-    const editLines = edited.split('\n');
-    const diffs: Array<{ original: string; corrected: string }> = [];
-
-    // Simple line-by-line diff — find changed lines
-    const maxLen = Math.max(origLines.length, editLines.length);
-    for (let i = 0; i < maxLen; i++) {
-      const origLine = (origLines[i] || '').trim();
-      const editLine = (editLines[i] || '').trim();
-
-      if (origLine !== editLine && origLine.length > 5 && editLine.length > 5) {
-        diffs.push({ original: origLine, corrected: editLine });
-      }
-    }
-
-    // Limit to most meaningful diffs (first 10)
-    return diffs.slice(0, 10);
-  }
-
-  private async getPatterns(): Promise<CorrectionPattern[]> {
-    const result = await chrome.storage.local.get(STORAGE_KEY);
-    return result[STORAGE_KEY] || [];
+  private async load(): Promise<Correction[]> {
+    const stored = await chrome.storage.local.get(STORAGE_KEY);
+    return (stored?.[STORAGE_KEY] as Correction[] | undefined) ?? [];
   }
 }

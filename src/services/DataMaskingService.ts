@@ -1,4 +1,12 @@
 import { NetworkRequest } from '@/types';
+import { holdsNumericSecret, isSensitiveKey } from './sensitiveKeys';
+
+const MASK = '***MASKED***';
+/** Kept, so generated tests know how to send the credential. */
+const AUTH_SCHEME = /^(Bearer|Basic|Token|JWT|ApiKey|Digest)\s+/i;
+/** JSON.parse would round these, and an id that changed can't be matched to later requests. */
+const LONG_NUMBER = /([:[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
+const FORM_BODY = /^[^\s=&{}<>"]+=[^\s{}<>"]*$/;
 
 export class DataMaskingService {
   private static instance: DataMaskingService;
@@ -30,6 +38,12 @@ export class DataMaskingService {
       DataMaskingService.instance = new DataMaskingService();
     }
     return DataMaskingService.instance;
+  }
+
+  /** Replaces the user's patterns, so removed ones stop applying. */
+  setCustomPatterns(patterns: string[]): void {
+    this.customPatterns = [];
+    patterns.forEach((pattern) => this.addCustomPattern(pattern));
   }
 
   addCustomPattern(pattern: string): void {
@@ -77,10 +91,10 @@ export class DataMaskingService {
       const maskedParams = new URLSearchParams();
 
       params.forEach((value, key) => {
-        if (this.isSensitiveKey(key)) {
-          maskedParams.set(key, '***MASKED***');
+        if (isSensitiveKey(key)) {
+          maskedParams.append(key, '***MASKED***');
         } else {
-          maskedParams.set(key, this.maskSensitiveData(value, options));
+          maskedParams.append(key, this.maskSensitiveData(value, options));
         }
       });
 
@@ -115,53 +129,44 @@ export class DataMaskingService {
     const maskedHeaders: Record<string, string> = {};
 
     Object.entries(headers).forEach(([key, value]) => {
-      const keyLower = key.toLowerCase();
-      
-      // Always mask authorization headers (incl. Set-Cookie, X-Api-Key, etc.)
-      if (keyLower.includes('auth') || keyLower.includes('token') || keyLower.includes('cookie') || keyLower.includes('api-key') || keyLower.includes('apikey')) {
-        maskedHeaders[key] = '***MASKED***';
-      } else if (this.isSensitiveKey(key)) {
-        maskedHeaders[key] = '***MASKED***';
-      } else {
-        maskedHeaders[key] = this.maskSensitiveData(value, options);
-      }
+      if (!isSensitiveKey(key)) maskedHeaders[key] = this.maskSensitiveData(value, options);
+      else maskedHeaders[key] = `${String(value).match(AUTH_SCHEME)?.[0] ?? ''}${MASK}`;
     });
 
     return maskedHeaders;
   }
 
-  private maskBody(body: any, options?: MaskingOptions): any {
-    if (typeof body === 'string') {
-      return this.maskSensitiveData(body, options);
+  private maskBody(body: unknown, options?: MaskingOptions): unknown {
+    if (typeof body !== 'string') return this.maskValue(body, options);
+    const text = body.trim();
+    if (text.startsWith('{') || text.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(text.replace(LONG_NUMBER, '$1"@long:$2"'));
+        return JSON.stringify(this.maskValue(parsed, options)).replace(/"@long:(-?\d+)"/g, '$1');
+      } catch {
+        return this.maskSensitiveData(body, options);
+      }
     }
-
-    if (typeof body === 'object' && body !== null) {
-      return this.maskObject(body, options);
+    if (FORM_BODY.test(text)) {
+      const fields = new URLSearchParams();
+      new URLSearchParams(text).forEach((value, key) => fields.append(key, isSensitiveKey(key) ? MASK : this.maskSensitiveData(value, options)));
+      return fields.toString();
     }
-
-    return body;
+    return this.maskSensitiveData(body, options);
   }
 
-  private maskObject(obj: any, options?: MaskingOptions): any {
-    if (Array.isArray(obj)) {
-      return obj.map(item => this.maskBody(item, options));
+  /** Masks by field name and by pattern. Types stay the same, so structure can still be learned. */
+  private maskValue(value: unknown, options?: MaskingOptions, key = '', secret = false): unknown {
+    const hide = secret || (key !== '' && isSensitiveKey(key));
+    if (Array.isArray(value)) return value.map((item) => this.maskValue(item, options, key, hide));
+    if (value !== null && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, this.maskValue(item, options, name, hide)]));
     }
-
-    const masked: any = {};
-    
-    Object.entries(obj).forEach(([key, value]) => {
-      if (this.isSensitiveKey(key)) {
-        masked[key] = '***MASKED***';
-      } else if (typeof value === 'string') {
-        masked[key] = this.maskSensitiveData(value, options);
-      } else if (typeof value === 'object' && value !== null) {
-        masked[key] = this.maskObject(value, options);
-      } else {
-        masked[key] = value;
-      }
-    });
-
-    return masked;
+    if (typeof value === 'number') return holdsNumericSecret(key) && hide ? 0 : value;
+    if (typeof value !== 'string') return value;
+    // An empty secret has nothing to hide, and that it was empty can matter.
+    if (hide) return value === '' ? value : MASK;
+    return this.maskSensitiveData(value, options);
   }
 
   private maskSensitiveData(text: string, options?: MaskingOptions): string {
@@ -221,30 +226,6 @@ export class DataMaskingService {
     });
 
     return masked;
-  }
-
-  private isSensitiveKey(key: string): boolean {
-    const sensitiveKeys = [
-      'password',
-      'passwd',
-      'pwd',
-      'secret',
-      'token',
-      'api_key',
-      'apikey',
-      'auth',
-      'authorization',
-      'credit_card',
-      'card_number',
-      'cvv',
-      'ssn',
-      'social_security',
-      'private_key',
-      'encryption_key',
-    ];
-
-    const keyLower = key.toLowerCase();
-    return sensitiveKeys.some(sensitive => keyLower.includes(sensitive));
   }
 
   detectSensitiveData(text: string): SensitiveDataReport {
