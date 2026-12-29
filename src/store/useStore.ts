@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { RecordingSession, Settings, GeneratedTest, GenerationOptions, NetworkRequest } from '@/types';
+import { headerRecord } from '@/services/spec/httpBody';
 import { Logger } from '@/services/logging/Logger';
 
 interface AppStore {
@@ -249,7 +250,8 @@ export const useStore = create<AppStore>((set, get) => ({
 
   // Generate tests
   generateTests: async (sessionId: string, options: GenerationOptions) => {
-    set({ loading: true, error: undefined });
+    // Progress is reported by the panel; the shared loading flag would block recording for minutes.
+    set({ error: undefined });
     try {
       const response = await chrome.runtime.sendMessage({
         type: 'GENERATE_TESTS',
@@ -259,7 +261,6 @@ export const useStore = create<AppStore>((set, get) => ({
       if (response.success) {
         set((state) => ({
           generatedTests: [...state.generatedTests, response.test],
-          loading: false,
         }));
         // Return the generated test
         return response.test;
@@ -268,7 +269,6 @@ export const useStore = create<AppStore>((set, get) => ({
       }
     } catch (error) {
       set({
-        loading: false,
         error: error instanceof Error ? error.message : 'Failed to generate tests',
       });
       throw error;
@@ -413,9 +413,9 @@ export const useStore = create<AppStore>((set, get) => ({
           method: req.method,
           url: req.url,
           type: req.type || 'XHR',
-          status: req.status || 200,
-          requestHeaders: req.requestHeaders || [],
-          responseHeaders: req.responseHeaders || [],
+          status: req.status || undefined,
+          requestHeaders: headerRecord(req.requestHeaders),
+          responseHeaders: headerRecord(req.responseHeaders),
           requestBody: req.requestBody,
           responseBody: req.responseBody,
           timestamp: req.timestamp || Date.now(),
@@ -423,6 +423,7 @@ export const useStore = create<AppStore>((set, get) => ({
           folder: req.folder,
           operationId: req.operationId,
           summary: req.summary,
+          metadata: req.metadata,
         })),
         metadata: {
           ...sessionData.metadata,
@@ -449,10 +450,11 @@ export const useStore = create<AppStore>((set, get) => ({
       });
 
       if (response && response.success) {
-        // Update local state
+        // What was stored, with sensitive values masked.
+        const stored: RecordingSession = response.session ?? newSession;
         set(state => ({
-          sessions: [...state.sessions, newSession],
-          selectedSession: newSession,
+          sessions: [...state.sessions, stored],
+          selectedSession: stored,
           loading: false,
         }));
 

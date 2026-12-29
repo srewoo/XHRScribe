@@ -1,302 +1,120 @@
-import React, { useState } from 'react';
-import {
-  Box,
-  List,
-  ListItem,
-  ListItemText,
-  Chip,
-  Typography,
-  IconButton,
-  Button,
-  Collapse,
-  Paper,
-  TextField,
-  InputAdornment,
-  Checkbox,
-} from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import { Box, Button, ButtonBase, Checkbox, InputAdornment, TextField, Typography } from '@mui/material';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import ExpandLess from '@mui/icons-material/ExpandLess';
 import Search from '@mui/icons-material/Search';
+import { target } from '@/designTokens';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { MethodLabel, StatusCode } from '@/components/ui/HttpLabels';
 import { NetworkRequest } from '@/types';
-import WebSocketDetail from './WebSocketDetail';
-import ProtobufDetail from './ProtobufDetail';
+import { formatDuration, pathOf } from '@/utils/format';
+import RequestDetails from './RequestDetails';
 
 interface RequestListProps {
   requests: NetworkRequest[];
   selectionMode?: boolean;
   selectedIds?: Set<string>;
   onToggleSelect?: (id: string) => void;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 // Render only this many rows at once; a session can hold thousands of requests
-// and mounting them all janks the popup. Rows are expandable (variable height)
-// so a fixed-size virtual list is unsuitable — we window by render cap instead
+// and mounting them all janks the panel. Rows are expandable (variable height)
+// so a fixed-size virtual list is unsuitable: we window by render cap instead
 // and let the user reveal more on demand. (plan.md 6.1)
 const RENDER_CAP = 150;
 
-export default function RequestList({ requests, selectionMode, selectedIds, onToggleSelect }: RequestListProps) {
+function matches(request: NetworkRequest, filter: string): boolean {
+  const needle = filter.toLowerCase();
+  return [request.url, request.method, String(request.status ?? '')].some((text) => text.toLowerCase().includes(needle));
+}
+
+function RequestRow({ request, expanded, onToggle }: { request: NetworkRequest; expanded: boolean; onToggle: () => void }) {
+  return (
+    <ButtonBase
+      onClick={onToggle}
+      aria-expanded={expanded}
+      title={request.url}
+      sx={{ flex: 1, minWidth: 0, minHeight: target.primary, justifyContent: 'flex-start', gap: 1, textAlign: 'left', '&:hover': { bgcolor: 'action.hover' } }}
+    >
+      <MethodLabel method={request.method} />
+      <Typography variant="monoSmall" noWrap sx={{ flex: 1, minWidth: 0 }}>{pathOf(request.url)}</Typography>
+      <StatusCode status={request.status} />
+      <Typography variant="monoSmall" color="text.secondary" sx={{ flexShrink: 0, minWidth: '4rem', textAlign: 'right' }}>
+        {formatDuration(request.duration)}
+      </Typography>
+      <ExpandMore
+        color="action"
+        sx={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: (t) => t.transitions.create('transform') }}
+      />
+    </ButtonBase>
+  );
+}
+
+export default function RequestList(props: RequestListProps) {
+  const {
+    requests, selectionMode, selectedIds, onToggleSelect,
+    emptyTitle = 'No requests in this session',
+    emptyDescription = 'Record again and use a part of the page that calls an API.',
+  } = props;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
   const [visibleCount, setVisibleCount] = useState(RENDER_CAP);
+  useEffect(() => { setVisibleCount(RENDER_CAP); }, [filter]);
 
-  const getMethodColor = (method: string) => {
-    const colors: Record<string, any> = {
-      GET: 'primary',
-      POST: 'success',
-      PUT: 'warning',
-      DELETE: 'error',
-      PATCH: 'info',
-    };
-    return colors[method] || 'default';
-  };
+  if (requests.length === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
 
-  const getStatusColor = (status?: number) => {
-    if (!status) return 'default';
-    if (status >= 200 && status < 300) return 'success';
-    if (status >= 300 && status < 400) return 'warning';
-    if (status >= 400 && status < 500) return 'error';
-    if (status >= 500) return 'error';
-    return 'default';
-  };
-
-  const formatUrl = (url: string) => {
-    try {
-      const parsed = new URL(url);
-      return parsed.pathname + parsed.search;
-    } catch {
-      return url;
-    }
-  };
-
-  const formatDuration = (duration?: number) => {
-    if (!duration) return '0ms';
-    if (duration < 1000) return `${Math.round(duration)}ms`;
-    return `${(duration / 1000).toFixed(2)}s`;
-  };
-
-  const filteredRequests = requests.filter((req) => {
-    if (!filter) return true;
-    const searchStr = filter.toLowerCase();
-    return (
-      req.url.toLowerCase().includes(searchStr) ||
-      req.method.toLowerCase().includes(searchStr) ||
-      req.status?.toString().includes(searchStr)
-    );
-  });
-
-  // Reset the render window whenever the filter changes.
-  React.useEffect(() => { setVisibleCount(RENDER_CAP); }, [filter]);
-
-  const visibleRequests = filteredRequests.slice(0, visibleCount);
-  const hiddenCount = filteredRequests.length - visibleRequests.length;
-
-  const toggleExpand = (id: string) => {
-    setExpandedId(expandedId === id ? null : id);
-  };
-
-  if (requests.length === 0) {
-    return (
-      <Box sx={{ textAlign: 'center', py: 4 }}>
-        <Typography variant="body2" color="text.secondary">
-          No requests captured yet
-        </Typography>
-      </Box>
-    );
-  }
+  const filtered = filter ? requests.filter((request) => matches(request, filter)) : requests;
+  const visible = filtered.slice(0, visibleCount);
+  const hidden = filtered.length - visible.length;
 
   return (
-    <Box>
-      {/* Filter */}
+    <Box sx={{ pb: 3 }}>
       <TextField
         fullWidth
         size="small"
-        placeholder="Filter requests..."
+        type="search"
+        placeholder="Filter by path, method or status"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Search fontSize="small" />
-            </InputAdornment>
-          ),
+        slotProps={{
+          htmlInput: { 'aria-label': 'Filter requests' },
+          input: { startAdornment: <InputAdornment position="start"><Search /></InputAdornment> },
         }}
-        sx={{ mb: 2 }}
+        sx={{ mb: 1 }}
       />
-
-      {/* Request List */}
-      <List sx={{ py: 0 }}>
-        {visibleRequests.map((request) => (
-          <Paper key={request.id} elevation={1} sx={{ mb: 1 }}>
-            <ListItem
-              onClick={() => selectionMode ? onToggleSelect?.(request.id) : toggleExpand(request.id)}
-              sx={{ pr: 1, cursor: 'pointer' }}
-            >
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {visible.map((request) => (
+          <Box component="li" key={request.id} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
               {selectionMode && (
                 <Checkbox
-                  checked={selectedIds?.has(request.id) || false}
+                  checked={selectedIds?.has(request.id) ?? false}
                   onChange={() => onToggleSelect?.(request.id)}
-                  onClick={(e) => e.stopPropagation()}
-                  size="small"
-                  sx={{ mr: 0.5 }}
+                  slotProps={{ input: { 'aria-label': `Select ${request.method} ${pathOf(request.url)}` } }}
                 />
               )}
-              <ListItemText
-                primary={
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Chip
-                      label={request.method}
-                      size="small"
-                      color={getMethodColor(request.method)}
-                      sx={{ minWidth: 60 }}
-                    />
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        flexGrow: 1,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {formatUrl(request.url)}
-                    </Typography>
-                  </Box>
-                }
-                secondary={
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1,
-                      mt: 0.5,
-                    }}
-                  >
-                    {request.status && (
-                      <Chip
-                        label={request.status}
-                        size="small"
-                        color={getStatusColor(request.status)}
-                        sx={{ height: 20 }}
-                      />
-                    )}
-                    <Chip
-                      label={request.type}
-                      size="small"
-                      variant="outlined"
-                      sx={{ height: 20 }}
-                    />
-                    <Chip
-                      label={formatDuration(request.duration)}
-                      size="small"
-                      variant="outlined"
-                      sx={{ height: 20 }}
-                    />
-                  </Box>
-                }
+              <RequestRow
+                request={request}
+                expanded={expandedId === request.id}
+                onToggle={() => setExpandedId(expandedId === request.id ? null : request.id)}
               />
-              <IconButton size="small">
-                {expandedId === request.id ? <ExpandLess /> : <ExpandMore />}
-              </IconButton>
-            </ListItem>
-
-            {/* Expanded Details */}
-            <Collapse in={expandedId === request.id}>
-              <Box sx={{ p: 2, bgcolor: 'background.default' }}>
-                <Typography variant="caption" color="text.secondary">
-                  Full URL
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ mb: 2, wordBreak: 'break-all' }}
-                >
-                  {request.url}
-                </Typography>
-
-                {request.requestHeaders && (
-                  <>
-                    <Typography variant="caption" color="text.secondary">
-                      Request Headers
-                    </Typography>
-                    <Paper variant="outlined" sx={{ p: 1, mb: 2 }}>
-                      <pre style={{ margin: 0, fontSize: 11, overflow: 'auto' }}>
-                        {JSON.stringify(request.requestHeaders, null, 2)}
-                      </pre>
-                    </Paper>
-                  </>
-                )}
-
-                {request.requestBody && (
-                  <>
-                    <Typography variant="caption" color="text.secondary">
-                      Request Body
-                    </Typography>
-                    <Paper variant="outlined" sx={{ p: 1, mb: 2 }}>
-                      <pre style={{ margin: 0, fontSize: 11, overflow: 'auto' }}>
-                        {typeof request.requestBody === 'string'
-                          ? request.requestBody
-                          : JSON.stringify(request.requestBody, null, 2)}
-                      </pre>
-                    </Paper>
-                  </>
-                )}
-
-                {request.type === 'gRPC' && request.responseBody ? (
-                  <>
-                    <Typography variant="caption" color="text.secondary">
-                      Protobuf Response
-                    </Typography>
-                    <Paper variant="outlined" sx={{ p: 1 }}>
-                      <ProtobufDetail
-                        data={typeof request.responseBody === 'string' ? request.responseBody : JSON.stringify(request.responseBody)}
-                        contentType={request.responseHeaders?.['content-type'] || request.responseHeaders?.['Content-Type']}
-                      />
-                    </Paper>
-                  </>
-                ) : request.type === 'WebSocket' && Array.isArray(request.responseBody) ? (
-                  <>
-                    <Typography variant="caption" color="text.secondary">
-                      WebSocket Frames
-                    </Typography>
-                    <Paper variant="outlined" sx={{ p: 1 }}>
-                      <WebSocketDetail frames={request.responseBody} />
-                    </Paper>
-                  </>
-                ) : request.responseBody && (
-                  <>
-                    <Typography variant="caption" color="text.secondary">
-                      Response Body
-                    </Typography>
-                    <Paper variant="outlined" sx={{ p: 1 }}>
-                      <pre
-                        style={{
-                          margin: 0,
-                          fontSize: 11,
-                          overflow: 'auto',
-                          maxHeight: 200,
-                        }}
-                      >
-                        {typeof request.responseBody === 'string'
-                          ? request.responseBody
-                          : JSON.stringify(request.responseBody, null, 2)}
-                      </pre>
-                    </Paper>
-                  </>
-                )}
-              </Box>
-            </Collapse>
-          </Paper>
+            </Box>
+            {expandedId === request.id && <RequestDetails request={request} />}
+          </Box>
         ))}
-      </List>
-
-      {hiddenCount > 0 && (
-        <Box sx={{ textAlign: 'center', py: 1 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-            Showing {visibleRequests.length} of {filteredRequests.length} requests
-          </Typography>
-          <Button size="small" onClick={() => setVisibleCount((c) => c + RENDER_CAP)}>
-            Show {Math.min(hiddenCount, RENDER_CAP)} more
-          </Button>
-        </Box>
+      </Box>
+      {filtered.length === 0 && (
+        <EmptyState
+          title="No matching requests"
+          description={`Nothing here matches "${filter}".`}
+          actions={<Button variant="outlined" onClick={() => setFilter('')}>Clear filter</Button>}
+        />
+      )}
+      {hidden > 0 && (
+        <Button sx={{ mt: 1, ml: -1.5 }} onClick={() => setVisibleCount((n) => n + RENDER_CAP)}>
+          Show {Math.min(hidden, RENDER_CAP)} more of {hidden.toLocaleString()}
+        </Button>
       )}
     </Box>
   );

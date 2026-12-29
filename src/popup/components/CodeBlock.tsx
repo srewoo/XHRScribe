@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { Paper } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { CodePane } from '@/components/ui/CodePane';
 
 /**
  * Minimal dependency-free syntax highlighter for generated test code.
@@ -47,29 +47,18 @@ function highlight(code: string, colors: { comment: string; string: string; keyw
   return out;
 }
 
-export function CodeBlock({ code, maxHeight = 300 }: { code: string; maxHeight?: number }) {
-  const theme = useTheme();
-  const colors = {
-    comment: theme.palette.text.secondary,
-    string: theme.palette.success.main,
-    keyword: theme.palette.primary.main,
-    number: theme.palette.info.main,
-  };
-  const html = useMemo(() => highlight(code, colors), [code, colors.comment, colors.string, colors.keyword, colors.number]);
+export function CodeBlock({ code }: { code: string }) {
+  const { palette } = useTheme();
+  const html = useMemo(() => highlight(code, {
+    comment: palette.text.secondary,
+    string: palette.success.main,
+    keyword: palette.primary.main,
+    number: palette.info.main,
+  }), [code, palette]);
 
   return (
-    <Paper
-      variant="outlined"
-      sx={{
-        p: 1,
-        bgcolor: theme.palette.mode === 'dark' ? 'background.default' : 'grey.50',
-        maxHeight,
-        overflow: 'auto',
-      }}
-    >
-      <pre style={{ margin: 0, fontSize: 11, fontFamily: 'monospace', whiteSpace: 'pre' }}>
-        <code dangerouslySetInnerHTML={{ __html: html }} />
-      </pre>
-    </Paper>
+    <CodePane label="Generated code">
+      <code dangerouslySetInnerHTML={{ __html: html }} />
+    </CodePane>
   );
 }

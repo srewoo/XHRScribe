@@ -5,29 +5,46 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy - XHRScribe Chrome Extension</title>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            color: #333;
+        /* Values mirror src/designTokens.ts; a unit test keeps them in step. */
+        :root {
+            color-scheme: light dark;
+            --canvas: #F5F8F7; --raised: #EBF1EF; --ink: #15211F; --ink-muted: #4C5F5B;
+            --hairline: rgba(21, 33, 31, 0.10); --accent: #1C6B69; --warning: #7F4F00;
         }
-        h1 { color: #2D7D7B; border-bottom: 2px solid #2D7D7B; padding-bottom: 10px; }
-        h2 { color: #1A5C5A; margin-top: 30px; }
-        h3 { color: #1A5C5A; }
-        .highlight { background-color: #F0FAF9; padding: 15px; border-left: 4px solid #2D7D7B; margin: 20px 0; }
-        .warning { background-color: #fef3c7; padding: 15px; border-left: 4px solid #f59e0b; margin: 20px 0; }
-        ul { padding-left: 20px; }
-        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 0.9em; color: #6b7280; }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --canvas: #0F1615; --raised: #202B2A; --ink: #E4ECEA; --ink-muted: #A3B4B0;
+                --hairline: rgba(228, 236, 234, 0.10); --accent: #62BFBA; --warning: #E5B45E;
+            }
+        }
+        body {
+            margin: 0 auto; padding: 48px 16px 96px; max-width: 640px;
+            background: var(--canvas); color: var(--ink);
+            font: 400 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            overflow-wrap: anywhere;
+        }
+        h1, h2, h3 { font-weight: 600; line-height: 1.3; }
+        h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.03em; }
+        h2 { margin: 48px 0 8px; font-size: 23px; letter-spacing: -0.02em; }
+        h3 { margin: 24px 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+        p { margin: 0 0 16px; }
+        ul, ol { margin: 0 0 16px; padding-left: 24px; }
+        li { margin-bottom: 4px; }
+        a { color: var(--accent); }
+        a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+        code { font: 13px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; }
+        .highlight, .warning { margin: 24px 0; padding: 16px; border-radius: 8px; background: var(--raised); }
+        .warning strong:first-child { color: var(--warning); }
+        .muted, .footer { color: var(--ink-muted); }
+        .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--hairline); font-size: 13px; }
     </style>
 </head>
 <body>
     <h1>Privacy Policy for XHRScribe</h1>
-    <p><strong>Last Updated: January 2025</strong></p>
+    <p><strong>Last Updated: December 2026</strong></p>
 
     <div class="highlight">
-        <strong>TL;DR:</strong> XHRScribe processes your network data locally by default. When using cloud AI, data is encrypted and anonymized. You have complete control over what data is collected and how it's processed.
+        <strong>TL;DR:</strong> XHRScribe processes your network data locally by default. When you add a key for a cloud AI provider, masked request and response data is sent to it over HTTPS. You have complete control over what data is collected and how it's processed.
     </div>
 
     <h2>Overview</h2>
@@ -45,7 +62,7 @@
     <h3>Data Processing</h3>
     <ul>
         <li><strong>Local Processing:</strong> All data is processed locally on your device by default</li>
-        <li><strong>AI Service Integration:</strong> When using cloud AI providers, anonymized and encrypted data may be sent to:
+        <li><strong>AI Service Integration:</strong> When using cloud AI providers, masked request and response data is sent over HTTPS to the provider you choose. If it fails, other providers you have added a key for are tried:
             <ul>
                 <li>OpenAI (if selected)</li>
                 <li>Anthropic Claude (if selected)</li>
@@ -80,7 +97,7 @@
         <li><strong>Local Encryption:</strong> All data stored locally is encrypted with AES-256</li>
         <li><strong>API Key Security:</strong> API keys are encrypted and stored securely in Chrome's storage</li>
         <li><strong>Device-Specific Keys:</strong> Encryption keys are unique to your device</li>
-        <li><strong>No Plain Text Storage:</strong> Sensitive data is never stored in plain text</li>
+        <li><strong>No Plain Text Storage:</strong> Saved sessions and API keys are encrypted on disk</li>
     </ul>
 
     <h3>Data Transmission</h3>
@@ -102,8 +119,8 @@
 
     <h3>Data Sent to AI Providers</h3>
     <ul>
-        <li><strong>Anonymized Request Data:</strong> Method, URL structure, and request/response patterns</li>
-        <li><strong>No Personal Information:</strong> PII, credentials, and sensitive data are masked</li>
+        <li><strong>Masked Request Data:</strong> Method, path, and one example request and response per endpoint</li>
+        <li><strong>Masking:</strong> Credentials and values that look personal are masked first. Masking works by pattern and can miss some, so you are asked before anything that still looks sensitive is sent</li>
         <li><strong>User Control:</strong> You can disable cloud AI and use local models instead</li>
     </ul>
 
@@ -120,8 +137,7 @@
     <h3>Privacy Settings</h3>
     <ul>
         <li><strong>Local Mode:</strong> Process everything offline without external API calls</li>
-        <li><strong>Cloud Mode:</strong> Use cloud AI with data masking and encryption</li>
-        <li><strong>Hybrid Mode:</strong> Smart routing based on data sensitivity</li>
+        <li><strong>Cloud Mode:</strong> Use cloud AI with data masking, over HTTPS</li>
         <li><strong>Custom Masking:</strong> Define your own sensitive data patterns</li>
     </ul>
 
@@ -140,15 +156,15 @@
 
     <h3>Limited Sharing</h3>
     <ul>
-        <li><strong>AI Processing Only:</strong> Anonymized data may be sent to selected AI providers for code generation</li>
+        <li><strong>AI Processing Only:</strong> Masked data may be sent to AI providers you have added a key for for code generation</li>
         <li><strong>User Controlled:</strong> All sharing is explicitly controlled by user choices</li>
     </ul>
 
     <h2>Contact Information</h2>
     <p>For privacy-related questions or data requests, please contact us through:</p>
     <ul>
-        <li><strong>GitHub Issues:</strong> <a href="https://github.com/[username]/XHRscribe/issues">Repository Issues</a></li>
-        <li><strong>Email:</strong> [Your contact email]</li>
+        <li><strong>GitHub Issues:</strong> <a href="https://github.com/srewoo/XHRScribe/issues">Repository Issues</a></li>
+        <li><strong>Email:</strong> <a href="mailto:srewoo@gmail.com">srewoo@gmail.com</a></li>
         <li><strong>Documentation:</strong> Available within the extension</li>
     </ul>
 
@@ -161,7 +177,7 @@
     </ul>
 
     <div class="footer">
-        <p><strong>Effective Date:</strong> This privacy policy is effective as of January 2025.</p>
+        <p><strong>Effective Date:</strong> This privacy policy is effective as of December 2026.</p>
         <p><strong>Updates:</strong> Users will be notified of material changes to this policy.</p>
     </div>
 </body>

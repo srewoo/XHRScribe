@@ -1,0 +1,388 @@
+{
+ "id": "session_1798537723338",
+ "name": "Recording - 127.0.0.1",
+ "url": "http://api.example.test/",
+ "startTime": 1798537723338,
+ "tabId": 651358365,
+ "status": "stopped",
+ "requests": [
+  {
+   "id": "13306.3",
+   "url": "http://api.example.test/api/v1/health",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067729.227,
+   "requestHeaders": {
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "text/plain; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 3.9809999465942383,
+   "responseSize": 184,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "ok"
+  },
+  {
+   "id": "13306.4",
+   "url": "http://api.example.test/api/v1/auth/login",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555067733.551,
+   "requestHeaders": {
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"email\":\"***EMAIL***\",\"password\":\"***MASKED***\"}",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 1.3929998874664307,
+   "responseSize": 346,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"data\":{\"accessToken\":\"***MASKED***\",\"expiresIn\":3600,\"user\":{\"email\":\"***EMAIL***\",\"role\":\"admin\"}}}"
+  },
+  {
+   "id": "13306.5",
+   "url": "http://api.example.test/api/v1/products?page=1&limit=10",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067735.177,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 2.574000120162964,
+   "responseSize": 534,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"data\":[{\"id\":\"5b761321-34e9-4e41-bf02-29e4806117ef\",\"name\":\"Desk lamp\",\"price\":39.5,\"tags\":[\"home\",\"light\"],\"discount\":0.1,\"createdAt\":\"2026-12-29T09:48:43.106Z\"},{\"id\":\"e858df43-f43b-4981-975b-b27b6367bb5e\",\"name\":\"Notebook\",\"price\":4,\"tags\":[],\"discount\":null,\"createdAt\":\"2026-12-29T09:48:43.106Z\"}],\"meta\":{\"page\":1,\"limit\":10,\"total\":2}}"
+  },
+  {
+   "id": "13306.6",
+   "url": "http://api.example.test/api/v1/products/5b761321-34e9-4e41-bf02-29e4806117ef",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067738.052,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 2.693000078201294,
+   "responseSize": 344,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":\"5b761321-34e9-4e41-bf02-29e4806117ef\",\"name\":\"Desk lamp\",\"price\":39.5,\"tags\":[\"home\",\"light\"],\"discount\":0.1,\"createdAt\":\"2026-12-29T09:48:43.106Z\"}"
+  },
+  {
+   "id": "13306.7",
+   "url": "http://api.example.test/api/v1/products",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555067741.0349998,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"name\":\"Desk plant\",\"price\":12.75,\"tags\":[\"home\",\"green\"]}",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8",
+    "Location": "/api/v1/products/1444aa99-1fe5-49f3-9d10-a6515aedbf5d"
+   },
+   "status": 201,
+   "duration": 0.9440000057220459,
+   "responseSize": 417,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":\"1444aa99-1fe5-49f3-9d10-a6515aedbf5d\",\"name\":\"Desk plant\",\"price\":12.75,\"tags\":[\"home\",\"green\"],\"discount\":null,\"createdAt\":\"2026-12-29T09:48:43.985Z\"}"
+  },
+  {
+   "id": "13306.8",
+   "url": "http://api.example.test/api/v1/products/1444aa99-1fe5-49f3-9d10-a6515aedbf5d",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067742.165,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 2.5480000972747803,
+   "responseSize": 347,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":\"1444aa99-1fe5-49f3-9d10-a6515aedbf5d\",\"name\":\"Desk plant\",\"price\":12.75,\"tags\":[\"home\",\"green\"],\"discount\":null,\"createdAt\":\"2026-12-29T09:48:43.985Z\"}"
+  },
+  {
+   "id": "13306.9",
+   "url": "http://api.example.test/api/v1/products/1444aa99-1fe5-49f3-9d10-a6515aedbf5d",
+   "method": "PATCH",
+   "type": "Fetch",
+   "timestamp": 1555067744.95,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"price\":14.25}",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 1.2309999465942383,
+   "responseSize": 347,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"id\":\"1444aa99-1fe5-49f3-9d10-a6515aedbf5d\",\"name\":\"Desk plant\",\"price\":14.25,\"tags\":[\"home\",\"green\"],\"discount\":null,\"createdAt\":\"2026-12-29T09:48:43.985Z\"}"
+  },
+  {
+   "id": "13306.10",
+   "url": "http://api.example.test/api/v1/products/1444aa99-1fe5-49f3-9d10-a6515aedbf5d",
+   "method": "DELETE",
+   "type": "Fetch",
+   "timestamp": 1555067746.359,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {},
+   "status": 204,
+   "duration": 0.937999963760376,
+   "responseSize": 111
+  },
+  {
+   "id": "13306.11",
+   "url": "http://api.example.test/api/v1/products/1444aa99-1fe5-49f3-9d10-a6515aedbf5d",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067747.468,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 404,
+   "duration": 5.2209999561309814,
+   "responseSize": 254,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"error\":{\"code\":\"not_found\",\"message\":\"No such product\"}}"
+  },
+  {
+   "id": "13306.12",
+   "url": "http://api.example.test/api/v1/products",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555067752.976,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"name\":\"\",\"price\":-1}",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 422,
+   "duration": 0.8829998970031738,
+   "responseSize": 381,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"error\":{\"code\":\"validation_failed\",\"message\":\"Check the product\",\"details\":[{\"field\":\"name\",\"issue\":\"required\"},{\"field\":\"price\",\"issue\":\"must be a number of 0 or more\"}]}}"
+  },
+  {
+   "id": "13306.13",
+   "url": "http://api.example.test/api/v1/users",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067754.0549998,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 0.632000207901001,
+   "responseSize": 392,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "[{\"username\":\"john-doe\",\"name\":\"John Doe\",\"email\":\"***EMAIL***\",\"manager\":null,\"active\":true},{\"username\":\"jane-roe\",\"name\":\"Jane Roe\",\"email\":\"***EMAIL***\",\"manager\":\"john-doe\",\"active\":true}]"
+  },
+  {
+   "id": "13306.14",
+   "url": "http://api.example.test/api/v1/users/john-doe",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067754.826,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 0.9110000133514404,
+   "responseSize": 286,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"username\":\"john-doe\",\"name\":\"John Doe\",\"email\":\"***EMAIL***\",\"manager\":null,\"active\":true}"
+  },
+  {
+   "id": "13306.15",
+   "url": "http://api.example.test/api/v1/users/jane-roe",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067755.877,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 1.3909997940063477,
+   "responseSize": 292,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"username\":\"jane-roe\",\"name\":\"Jane Roe\",\"email\":\"***EMAIL***\",\"manager\":\"john-doe\",\"active\":true}"
+  },
+  {
+   "id": "13306.16",
+   "url": "http://api.example.test/api/v1/products",
+   "method": "GET",
+   "type": "Fetch",
+   "timestamp": 1555067757.478,
+   "requestHeaders": {
+    "Accept": "*/*"
+   },
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 401,
+   "duration": 1.1560001373291016,
+   "responseSize": 258,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"error\":{\"code\":\"unauthorised\",\"message\":\"Sign in first\"}}"
+  },
+  {
+   "id": "13306.17",
+   "url": "http://api.example.test/graphql",
+   "method": "POST",
+   "type": "GraphQL",
+   "timestamp": 1555067758.839,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"operationName\":\"GetUser\",\"query\":\"query GetUser($username: String!) { user(username: $username) { username name active } }\",\"variables\":{\"username\":\"john-doe\"}}",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 0.7130000591278076,
+   "responseSize": 262,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"data\":{\"user\":{\"username\":\"john-doe\",\"name\":\"John Doe\",\"active\":true}}}"
+  },
+  {
+   "id": "13306.18",
+   "url": "http://api.example.test/graphql",
+   "method": "POST",
+   "type": "GraphQL",
+   "timestamp": 1555067759.711,
+   "requestHeaders": {
+    "Authorization": "Bearer ***MASKED***",
+    "Content-Type": "application/json",
+    "Accept": "*/*"
+   },
+   "requestBody": "{\"operationName\":\"ListTags\",\"query\":\"query ListTags { tags }\",\"variables\":{}}",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 200,
+   "duration": 0.621999979019165,
+   "responseSize": 223,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"data\":{\"tags\":[\"home\",\"light\"]}}"
+  },
+  {
+   "id": "13306.19",
+   "url": "http://api.example.test/api/v1/contact",
+   "method": "POST",
+   "type": "Fetch",
+   "timestamp": 1555067760.561,
+   "requestHeaders": {
+    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+    "Accept": "*/*"
+   },
+   "requestBody": "topic=sales&message=Call+me+back",
+   "responseHeaders": {
+    "Content-Type": "application/json; charset=utf-8"
+   },
+   "status": 202,
+   "duration": 0.6110000610351562,
+   "responseSize": 228,
+   "metadata": {
+    "isStreaming": true,
+    "chunks": 1
+   },
+   "responseBody": "{\"accepted\":true,\"topic\":\"sales\"}"
+  }
+ ]
+}

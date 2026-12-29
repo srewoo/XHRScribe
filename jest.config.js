@@ -7,6 +7,8 @@ module.exports = {
     '^.+\\.tsx?$': 'ts-jest',
   },
   moduleNameMapper: {
+    // Its browser build is an ES module, which Jest doesn't load.
+    '^axios$': '<rootDir>/node_modules/axios/dist/browser/axios.cjs',
     '^@/(.*)$': '<rootDir>/src/$1',
     '^@components/(.*)$': '<rootDir>/src/components/$1',
     '^@services/(.*)$': '<rootDir>/src/services/$1',

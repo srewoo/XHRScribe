@@ -3,392 +3,120 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XHRScribe - Help & User Guide</title>
+    <title>XHRScribe user guide</title>
     <style>
+        /* Values mirror src/designTokens.ts; a unit test keeps them in step. */
+        :root {
+            color-scheme: light dark;
+            --canvas: #F5F8F7; --raised: #EBF1EF; --ink: #15211F; --ink-muted: #4C5F5B;
+            --hairline: rgba(21, 33, 31, 0.10); --accent: #1C6B69; --warning: #7F4F00;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --canvas: #0F1615; --raised: #202B2A; --ink: #E4ECEA; --ink-muted: #A3B4B0;
+                --hairline: rgba(228, 236, 234, 0.10); --accent: #62BFBA; --warning: #E5B45E;
+            }
+        }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #f8f9fa;
+            margin: 0 auto; padding: 48px 16px 96px; max-width: 640px;
+            background: var(--canvas); color: var(--ink);
+            font: 400 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            overflow-wrap: anywhere;
         }
-        .header {
-            text-align: center;
-            background: linear-gradient(135deg, #2D7D7B 0%, #1A5C5A 100%);
-            color: white;
-            padding: 2rem;
-            border-radius: 12px;
-            margin-bottom: 2rem;
-        }
-        .header h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            font-weight: 700;
-        }
-        .header p {
-            margin: 0.5rem 0 0 0;
-            font-size: 1.2rem;
-            opacity: 0.9;
-        }
-        .content {
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        h2 {
-            color: #2D7D7B;
-            border-bottom: 3px solid #2D7D7B;
-            padding-bottom: 0.5rem;
-            margin-top: 2rem;
-        }
-        h3 {
-            color: #1A5C5A;
-            margin-top: 1.5rem;
-        }
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 1.5rem;
-            margin: 1.5rem 0;
-        }
-        .feature-card {
-            background: #F6FAF9;
-            border: 2px solid #D8E8E6;
-            border-radius: 8px;
-            padding: 1.5rem;
-            transition: transform 0.2s ease;
-        }
-        .feature-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(45, 125, 123, 0.15);
-        }
-        .feature-card h4 {
-            margin: 0 0 0.5rem 0;
-            color: #2D7D7B;
-            font-size: 1.1rem;
-        }
-        .step-list {
-            background: #F0FAF9;
-            border-left: 4px solid #4DA8A6;
-            padding: 1rem 1.5rem;
-            margin: 1rem 0;
-        }
-        .step-list li {
-            margin: 0.5rem 0;
-        }
-        .warning {
-            background: #fef3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 6px;
-            padding: 1rem;
-            margin: 1rem 0;
-        }
-        .tip {
-            background: #d1ecf1;
-            border: 1px solid #bee5eb;
-            border-radius: 6px;
-            padding: 1rem;
-            margin: 1rem 0;
-        }
-        .tab-badge {
-            background: #2D7D7B;
-            color: white;
-            padding: 0.2rem 0.6rem;
-            border-radius: 4px;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-        code {
-            background: #f1f3f4;
-            padding: 0.2rem 0.4rem;
-            border-radius: 3px;
-            font-family: 'Monaco', 'Menlo', monospace;
-            font-size: 0.9rem;
-        }
-        .footer {
-            text-align: center;
-            margin-top: 3rem;
-            padding: 2rem;
-            background: #2D7D7B;
-            color: white;
-            border-radius: 12px;
-        }
-        .footer a {
-            color: #D8E8E6;
-            text-decoration: none;
-        }
-        .footer a:hover {
-            text-decoration: underline;
-        }
+        h1, h2, h3 { font-weight: 600; line-height: 1.3; }
+        h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.03em; }
+        h2 { margin: 48px 0 8px; font-size: 23px; letter-spacing: -0.02em; }
+        h3 { margin: 24px 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+        p { margin: 0 0 16px; }
+        ul, ol { margin: 0 0 16px; padding-left: 24px; }
+        li { margin-bottom: 4px; }
+        a { color: var(--accent); }
+        a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+        code { font: 13px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; }
+        .highlight, .warning { margin: 24px 0; padding: 16px; border-radius: 8px; background: var(--raised); }
+        .warning strong:first-child { color: var(--warning); }
+        .muted, .footer { color: var(--ink-muted); }
+        .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--hairline); font-size: 13px; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>🚀 XHRScribe</h1>
-        <p>AI-Powered API Test Generation from Network Traffic</p>
-    </div>
+    <main>
+        <h1>XHRScribe user guide</h1>
+        <p class="muted">Record the API calls a page makes, then turn them into a test file.</p>
 
-    <div class="content">
-        <h2>🎯 Overview</h2>
-        <p>XHRScribe is an intelligent Chrome extension that captures network requests and automatically generates production-ready API test suites using AI. It supports multiple testing frameworks and import formats, making API testing effortless.</p>
-
-        <div class="feature-grid">
-            <div class="feature-card">
-                <h4>📡 Smart Recording</h4>
-                <p>Captures XHR, Fetch, GraphQL, and WebSocket requests with intelligent filtering</p>
-            </div>
-            <div class="feature-card">
-                <h4>🤖 AI-Powered Generation</h4>
-                <p>Uses OpenAI, Claude, Gemini, or local models to generate comprehensive test suites</p>
-            </div>
-            <div class="feature-card">
-                <h4>📁 Multi-Format Import</h4>
-                <p>Import from HAR files, Postman collections, OpenAPI specs, and Insomnia exports</p>
-            </div>
-            <div class="feature-card">
-                <h4>🎨 Multiple Frameworks</h4>
-                <p>Jest, Playwright, Cypress, Mocha, Vitest, Supertest, and more</p>
-            </div>
-        </div>
-
-        <h2>🚀 Quick Start Guide</h2>
-
-        <h3>Method 1: Recording Network Traffic</h3>
-        <div class="step-list">
-            <ol>
-                <li><strong>Start Recording:</strong> Click the XHRScribe icon and press the <span class="tab-badge">Record</span> button</li>
-                <li><strong>Interact with Website:</strong> Use the web application normally to trigger API calls</li>
-                <li><strong>Stop Recording:</strong> Click <span class="tab-badge">Stop</span> when done</li>
-                <li><strong>Generate Tests:</strong> Go to <span class="tab-badge">Generate</span> tab, configure options, and click "Generate Tests"</li>
-            </ol>
-        </div>
-
-        <h3>Method 2: Import Existing Data</h3>
-        <div class="step-list">
-            <ol>
-                <li><strong>Import Files:</strong> Go to <span class="tab-badge">Import</span> tab</li>
-                <li><strong>Choose Format:</strong> Drag & drop or select HAR, Postman, OpenAPI, or Insomnia files</li>
-                <li><strong>Preview & Import:</strong> Review the detected requests and click "Import Session"</li>
-                <li><strong>Generate Tests:</strong> Use the imported session in the <span class="tab-badge">Generate</span> tab</li>
-            </ol>
-        </div>
-
-        <h2>🎛️ Interface Overview</h2>
-
-        <h3><span class="tab-badge">Current Tab</span></h3>
-        <p>Shows real-time requests from the active recording session. Displays request details like method, URL, status, and timing information.</p>
-
-        <h3><span class="tab-badge">Sessions Tab</span></h3>
-        <p>Manage all your recording sessions:</p>
+        <h2>Before you start</h2>
+        <p>You can generate tests straight away: they are built from the recording, without AI. To get suggestions for extra cases too, open <strong>Settings</strong> from the panel header and add an API key for the provider you want to use:</p>
         <ul>
-            <li><strong>View Sessions:</strong> See both recorded and imported sessions with visual indicators</li>
-            <li><strong>Session Types:</strong> Recorded sessions show with 🔴 icon, imported sessions have colored badges (🟢 HAR, 🟠 Postman, 🔵 OpenAPI, 🟣 Insomnia)</li>
-            <li><strong>Rename:</strong> Click the edit icon to rename sessions</li>
-            <li><strong>Export HAR:</strong> Download sessions as HAR files for backup or sharing</li>
-            <li><strong>Delete:</strong> Remove unwanted sessions</li>
+            <li>OpenAI: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a></li>
+            <li>Anthropic: <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a></li>
+            <li>Google Gemini: <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a></li>
         </ul>
+        <p>To keep everything on your machine, choose a local model instead. It needs Ollama and no key. Ollama has to accept requests from extensions, so start it with <code>OLLAMA_ORIGINS='chrome-extension://*' ollama serve</code>.</p>
 
-        <div class="tip">
-            <strong>💡 Pro Tip:</strong> Imported sessions are visually distinguished with colored icons and "Import" badges to differentiate from recorded sessions.
-        </div>
+        <h2>Record a session</h2>
+        <ol>
+            <li>Open the page you want to test and click the XHRScribe icon.</li>
+            <li>In the <strong>Record</strong> tab, start recording. Chrome shows a bar saying the page is being debugged. That is how requests are captured.</li>
+            <li>Use the page as normal. The panel shrinks to a button in the corner; click it to come back.</li>
+            <li>Stop recording. The session is saved in the <strong>Sessions</strong> tab.</li>
+        </ol>
+        <p>Record one complete flow at a time, such as signing in and placing an order. Short, focused sessions give better tests.</p>
 
-        <h3><span class="tab-badge">Import Tab</span> - New in v1.0.1!</h3>
-        <p>Import data from various sources with enhanced drag & drop interface:</p>
+        <h2>Import a file</h2>
+        <p>The <strong>Import</strong> tab reads these files. The format is worked out from the content, not the name.</p>
         <ul>
-            <li><strong>HAR Files:</strong> HTTP Archive format from browser dev tools or other tools</li>
-            <li><strong>Postman Collections:</strong> Export your Postman collections as JSON</li>
-            <li><strong>OpenAPI/Swagger:</strong> Import API specifications directly</li>
-            <li><strong>Insomnia:</strong> Export your Insomnia workspace data</li>
-            <li><strong>Drag & Drop:</strong> Simply drag files onto the import area or click to browse</li>
-            <li><strong>File Preview:</strong> Preview imported data before creating sessions</li>
+            <li>HAR files saved from browser developer tools</li>
+            <li>Postman collections</li>
+            <li>OpenAPI and Swagger specs in JSON</li>
+            <li>Insomnia exports</li>
+            <li>Sessions shared from XHRScribe (<code>.xhrscribe</code>)</li>
         </ul>
+        <p>YAML specs can't be read yet. Convert them to JSON first.</p>
 
-        <div class="warning">
-            <strong>⚠️ Import Notes:</strong> For security reasons, sensitive data like API keys and tokens are automatically masked during import. You may need to update authentication in the generated tests.
-        </div>
-
-        <h3><span class="tab-badge">Generate Tab</span></h3>
-        <p>Configure and generate your test suites:</p>
+        <h2>Generate tests</h2>
+        <ol>
+            <li>Open a session, or choose one in the <strong>Generate</strong> tab.</li>
+            <li>Pick a test framework and an AI model.</li>
+            <li>Untick any endpoint you don't want covered.</li>
+            <li>Generate, then copy the result, download the file, or choose <strong>Download as a project</strong> for a zip that is ready to install and run.</li>
+        </ol>
+        <p>Tests that run by default check only what the recording showed. Two kinds are off until you set a variable:</p>
         <ul>
-            <li><strong>Framework Selection:</strong> Choose from Jest, Playwright, Cypress, Mocha/Chai, Vitest, Supertest, Puppeteer, or Postman</li>
-            <li><strong>AI Provider:</strong> Select OpenAI, Claude (Anthropic), Gemini, or local models</li>
-            <li><strong>Test Options:</strong> Include authentication, error scenarios, performance tests, security tests, and more</li>
-            <li><strong>Complexity Levels:</strong> Basic, Intermediate, or Advanced test generation</li>
-            <li><strong>Endpoint Selection:</strong> Choose specific endpoints to include/exclude from generation</li>
+            <li><code>RUN_EXPLORATORY=1</code> runs guesses at behaviour the recording didn't show. Keep the ones that match your API's rules.</li>
+            <li><code>RUN_DESTRUCTIVE=1</code> runs tests that change records the suite didn't create.</li>
         </ul>
+        <p>Postman and Insomnia files rarely hold responses, so their tests only check for a success status. Record the API to check more.</p>
+        <p>You are asked first if the data still looks sensitive after masking, or if the estimated cost is over your limit. Read the generated code before you add it to your suite.</p>
 
-        <h2>⚙️ Configuration</h2>
+        <h2>Replay or scan a session</h2>
+        <p>Below the test options in the <strong>Generate</strong> tab, <strong>Traffic replay</strong> sends a session's requests again to check that the API still answers the same way. <strong>Security scan</strong> sends a set of probing requests to look for common weaknesses.</p>
+        <div class="warning"><strong>Both send real requests.</strong> Point them at a test environment if the session creates, changes or deletes data.</div>
 
-        <h3>AI Provider Setup</h3>
-        <p>Configure your AI provider in the <strong>Settings</strong> (gear icon):</p>
-        <ul>
-            <li><strong>OpenAI:</strong> Requires API key from <code>platform.openai.com</code> - Supports gpt-4.1, gpt-4.1-mini, GPT-4-turbo</li>
-            <li><strong>Claude:</strong> Requires API key from <code>console.anthropic.com</code> - Supports Claude-4-sonnet, Claude-3.5-sonnet, Claude-3-opus</li>
-            <li><strong>Gemini:</strong> Requires API key from <code>aistudio.google.com</code> - Supports Gemini-2.5-pro, Gemini-2.5-flash</li>
-            <li><strong>Local:</strong> For local model endpoints (advanced users)</li>
-        </ul>
+        <h2>Compare sessions</h2>
+        <p>The <strong>Compare</strong> tab shows which endpoints were added, removed or changed between two sessions.</p>
 
-        <h3>Privacy & Data Masking</h3>
-        <p>XHRScribe includes built-in privacy protection:</p>
-        <ul>
-            <li><strong>PII Masking:</strong> Automatically masks personal information</li>
-            <li><strong>Token Protection:</strong> Hides API keys and authentication tokens</li>
-            <li><strong>Email Masking:</strong> Replaces email addresses with placeholders</li>
-            <li><strong>Custom Patterns:</strong> Add your own masking patterns</li>
-        </ul>
+        <h2>Settings</h2>
+        <h3>AI</h3>
+        <p>API keys, the default provider and model, and notes on how your API signs in. Those notes are added to every request to the AI.</p>
+        <h3>Privacy</h3>
+        <p>Which values are masked, plus your own patterns for things like customer numbers.</p>
+        <h3>Filtering</h3>
+        <p>Which domains are recorded.</p>
+        <h3>Advanced</h3>
+        <p>The cost limit, reuse of earlier answers, and resetting settings or clearing stored data.</p>
 
-        <h3>Enhanced Error Recovery - New in v1.0.1!</h3>
-        <ul>
-            <li><strong>Automatic Recovery:</strong> Extension automatically recovers from corrupted settings</li>
-            <li><strong>Multiple Fallbacks:</strong> Multiple decryption strategies prevent data loss</li>
-            <li><strong>Reset Options:</strong> Manual reset options available in settings for complete recovery</li>
-        </ul>
-
-        <h2>🎯 Best Practices</h2>
-
-        <h3>Recording Sessions</h3>
-        <ul>
-            <li><strong>Plan Your Flow:</strong> Map out the user journey before recording</li>
-            <li><strong>Clean Sessions:</strong> Start with a fresh browser session for cleaner data</li>
-            <li><strong>Complete Workflows:</strong> Record entire user flows, not just individual requests</li>
-            <li><strong>Name Sessions:</strong> Use descriptive names like "User Registration Flow" or "Order Checkout Process"</li>
-        </ul>
-
-        <h3>Import Best Practices</h3>
-        <ul>
-            <li><strong>File Organization:</strong> Organize your HAR/collection files with descriptive names</li>
-            <li><strong>Preview First:</strong> Always preview imported data before creating sessions</li>
-            <li><strong>Batch Import:</strong> Import multiple related files for comprehensive test coverage</li>
-            <li><strong>Metadata Preservation:</strong> Import preserves original metadata for better organization</li>
-        </ul>
-
-        <h3>Test Generation</h3>
-        <ul>
-            <li><strong>Start Simple:</strong> Begin with basic tests, then add complexity</li>
-            <li><strong>Review Generated Code:</strong> Always review and customize the generated tests</li>
-            <li><strong>Use Custom Auth Guide:</strong> Provide detailed authentication instructions in settings</li>
-            <li><strong>Endpoint Selection:</strong> Exclude non-critical endpoints to focus on important API calls</li>
-        </ul>
-
-        <h2>🔧 Troubleshooting</h2>
-
-        <h3>Recording Issues</h3>
-        <ul>
-            <li><strong>No Requests Captured:</strong> Check if the site uses supported request types (XHR/Fetch/GraphQL)</li>
-            <li><strong>Missing Requests:</strong> Adjust filtering settings to include more request types</li>
-            <li><strong>Permission Errors:</strong> Ensure debugger permissions are granted to the extension</li>
-        </ul>
-
-        <h3>Import Issues</h3>
-        <ul>
-            <li><strong>File Format Errors:</strong> Ensure files are in valid JSON format</li>
-            <li><strong>Large Files:</strong> Break down large collections into smaller chunks</li>
-            <li><strong>Encoding Issues:</strong> Ensure files are UTF-8 encoded</li>
-        </ul>
-
-        <h3>Generation Issues</h3>
-        <ul>
-            <li><strong>API Key Errors:</strong> Verify your AI provider API key is correct and has sufficient credits</li>
-            <li><strong>Timeout Errors:</strong> Try using individual processing mode for complex sessions</li>
-            <li><strong>Settings Recovery:</strong> Use the new reset options if experiencing persistent issues</li>
-        </ul>
-
-        <h2>💡 Advanced Features</h2>
-
-        <h3>Intelligent Processing Modes</h3>
-        <ul>
-            <li><strong>Individual Mode:</strong> Processes each endpoint separately for better quality (default)</li>
-            <li><strong>Batch Mode:</strong> Faster processing for simple sessions with few endpoints</li>
-            <li><strong>Auto-Selection:</strong> Extension automatically chooses the best mode</li>
-        </ul>
-
-        <h3>Custom Authentication Instructions</h3>
-        <p>In settings, provide detailed auth flow instructions:</p>
-        <code>
-            "Use Bearer token authentication. First call /auth/login with username/password,
-            then use the returned JWT token in Authorization header for subsequent requests."
-        </code>
-
-        <h3>Enhanced Quality Pipeline</h3>
-        <ul>
-            <li><strong>Auto-Fix:</strong> Automatically fixes common code issues</li>
-            <li><strong>Quality Validation:</strong> Multiple checkpoints ensure code quality</li>
-            <li><strong>Consistent Output:</strong> Improved consistency in generated test structure</li>
-        </ul>
-
-        <h2>🚀 What's New in v1.0.1</h2>
-
-        <div class="tip">
-            <h3>✨ Major New Features</h3>
-            <ul>
-                <li><strong>Comprehensive Import System:</strong> Import HAR, Postman, OpenAPI, and Insomnia files</li>
-                <li><strong>Enhanced UI:</strong> Drag & drop interface with file preview and progress indicators</li>
-                <li><strong>Visual Session Types:</strong> Clear visual indicators for recorded vs imported sessions</li>
-                <li><strong>Better Error Recovery:</strong> Robust error handling and automatic recovery systems</li>
-            </ul>
-
-            <h3>🔧 Improvements</h3>
-            <ul>
-                <li><strong>Eliminated Duplicacy:</strong> Removed confusing duplicate import options</li>
-                <li><strong>Clean Architecture:</strong> Clear separation between Import and Sessions tabs</li>
-                <li><strong>Enhanced Processing:</strong> Individual processing mode as default for better quality</li>
-                <li><strong>Storage Recovery:</strong> Multiple fallback strategies for corrupted data</li>
-            </ul>
-
-            <h3>🐛 Bug Fixes</h3>
-            <ul>
-                <li><strong>Decryption Errors:</strong> Fixed "Unable to decrypt data" issues</li>
-                <li><strong>UI Components:</strong> Fixed Material-UI compatibility issues</li>
-                <li><strong>Settings Corruption:</strong> Added robust recovery mechanisms</li>
-            </ul>
-        </div>
-
-        <h2>🆘 Support & Resources</h2>
-
-        <div class="feature-grid">
-            <div class="feature-card">
-                <h4>📚 Documentation</h4>
-                <p>This comprehensive help guide covers all features and usage scenarios</p>
-            </div>
-            <div class="feature-card">
-                <h4>🐛 Bug Reports</h4>
-                <p>Report issues and request features on GitHub Issues</p>
-            </div>
-            <div class="feature-card">
-                <h4>💬 Community</h4>
-                <p>Join discussions and get help from other users on GitHub</p>
-            </div>
-            <div class="feature-card">
-                <h4>🔒 Privacy</h4>
-                <p>Review our privacy policy and data handling practices</p>
-            </div>
-        </div>
-
-        <h2>📝 Tips for Success</h2>
-        <div class="tip">
-            <ul>
-                <li><strong>Quality Over Quantity:</strong> Focus on testing critical API endpoints rather than capturing everything</li>
-                <li><strong>Use Import Tab:</strong> Import existing API documentation or collections for quick setup</li>
-                <li><strong>Iterative Testing:</strong> Generate basic tests first, then enhance with edge cases and error scenarios</li>
-                <li><strong>Session Organization:</strong> Use descriptive names and organize sessions by feature or workflow</li>
-                <li><strong>Environment Setup:</strong> Use proper environment variables and configuration for different testing stages</li>
-                <li><strong>Code Review:</strong> Always review generated code before adding to your test suite</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="footer">
-        <h3>🎉 Happy Testing!</h3>
-        <p>
-            Made with ❤️ for developers who want better API testing<br>
-            <a href="https://github.com/srewoo/XHRScribe" target="_blank">GitHub Repository</a> |
-            <a href="https://github.com/srewoo/XHRScribe/issues" target="_blank">Report Issues</a> |
-            <a href="https://github.com/srewoo/XHRScribe/blob/main/PRIVACY.md" target="_blank">Privacy Policy</a>
-        </p>
-        <p><small>Last updated: September 2024 | Version 1.0.1</small></p>
-    </div>
+        <h2>Fix a problem</h2>
+        <h3>No requests appear while recording</h3>
+        <p>Reload the page after you start. If developer tools or another extension is debugging the same tab, close it and try again. Then check the domains in Settings, Filtering.</p>
+        <h3>The panel doesn't open</h3>
+        <p>Chrome doesn't allow extensions on its own pages or the Chrome Web Store. Try an ordinary website, and reload it if the extension was just installed or updated.</p>
+        <h3>Generation fails</h3>
+        <p>Use the check beside the key in Settings, AI. If the key is accepted, look at your credit with the provider, or untick some endpoints and try again.</p>
+        <h3>Settings won't save</h3>
+        <p>Clear encrypted data in Settings, Advanced. This deletes your API keys and recorded sessions, so export any session you need first.</p>
+    </main>
+    <footer class="footer">
+        <a href="privacy-policy.html">Privacy policy</a>, <a href="https://github.com/srewoo/XHRScribe/issues" target="_blank" rel="noopener">report an issue</a>, or email <a href="mailto:srewoo@gmail.com">srewoo@gmail.com</a>.
+    </footer>
 </body>
 </html>

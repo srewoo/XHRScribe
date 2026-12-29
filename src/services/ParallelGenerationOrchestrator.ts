@@ -2,7 +2,9 @@ import { RecordingSession, TestFramework, GeneratedTest, GenerationOptions as AI
 import { getEndpointSignature } from './EndpointGrouper';
 import { SmartAssertionBuilder, AssertionSuggestion } from './SmartAssertionBuilder';
 import { PerformanceAssertionGenerator, EndpointPerformanceProfile } from './PerformanceAssertionGenerator';
-import { SchemaExtractor, OpenAPISpec } from './SchemaExtractor';
+import { normalizeSession } from './spec/httpBody';
+import { openApiSpec } from './spec/export/openapi';
+import { templatesFor } from './spec/pathTemplates';
 import { GraphQLSchemaInference, InferredGraphQLSchema } from './GraphQLSchemaInference';
 import { ScenarioBuilder, ScenarioAnalysis } from './ScenarioBuilder';
 import { DataDrivenGenerator, ParameterizedTest, DataDrivenConfig } from './DataDrivenGenerator';
@@ -37,7 +39,7 @@ export type GenerationType =
 export interface ParallelGenerationResult {
   assertions?: AssertionSuggestion[];
   performance?: EndpointPerformanceProfile[];
-  openapi?: OpenAPISpec;
+  openapi?: Record<string, unknown>;
   graphql?: InferredGraphQLSchema;
   scenarios?: ScenarioAnalysis;
   dataDriven?: ParameterizedTest[];
@@ -75,6 +77,8 @@ export interface GenerationOptions {
   includePerformanceTests?: boolean;
   includeSecurityTests?: boolean;
   generateMockData?: boolean;
+  includeEdgeCases?: boolean;
+  testCoverage?: AIGenerationOptions['testCoverage'];
 }
 
 export type ProgressCallback = (progress: GenerationProgress) => void;
@@ -110,14 +114,12 @@ export class ParallelGenerationOrchestrator {
     this.abortController = new AbortController();
     this.tasks.clear();
 
-    // Filter out excluded endpoints from session before processing
-    if (options.excludedEndpoints && options.excludedEndpoints.length > 0) {
-      const excludedSet = new Set(options.excludedEndpoints);
-      const filteredRequests = session.requests.filter(req => {
-        return !excludedSet.has(getEndpointSignature(req));
-      });
-      session = { ...session, requests: filteredRequests };
-    }
+    // The test task gets the whole recording: excluded requests still teach it
+    // which path segments are ids. The others see only what was selected, parsed.
+    const excluded = new Set(options.excludedEndpoints ?? []);
+    const recording = session;
+    const templates = templatesFor(recording.requests);
+    session = normalizeSession({ ...recording, requests: recording.requests.filter((req) => !excluded.has(getEndpointSignature(req, templates))) });
 
     const result: ParallelGenerationResult = {
       timing: { total: 0, byTask: {} },
@@ -160,7 +162,7 @@ export class ParallelGenerationOrchestrator {
       if (this.abortController.signal.aborted) break;
 
       const batchPromises = batch.map(taskType =>
-        this.executeTask(taskType, session, options, result, onProgress)
+        this.executeTask(taskType, taskType === 'tests' || taskType === 'openapi' ? recording : session, options, result, onProgress)
       );
 
       await Promise.allSettled(batchPromises);
@@ -211,7 +213,7 @@ export class ParallelGenerationOrchestrator {
           break;
 
         case 'openapi':
-          result.openapi = await this.runOpenAPIGeneration(session, task, onProgress);
+          result.openapi = openApiSpec(session, new Set(options.excludedEndpoints ?? []));
           break;
 
         case 'graphql':
@@ -276,6 +278,8 @@ export class ParallelGenerationOrchestrator {
       includePerformanceTests: options.includePerformanceTests ?? true,
       includeSecurityTests: options.includeSecurityTests ?? true,
       generateMockData: options.generateMockData ?? true,
+      includeEdgeCases: options.includeEdgeCases,
+      testCoverage: options.testCoverage,
       complexity: 'intermediate' as const
     };
 
@@ -284,7 +288,7 @@ export class ParallelGenerationOrchestrator {
 
     try {
       // Generate tests using AIService
-      const generatedTest = await aiService.generateTests(session, aiOptions, undefined, (current, total, _stage) => {
+      const generatedTest = await aiService.generateTests(session, aiOptions, new Set(options.excludedEndpoints ?? []), (current, total, _stage) => {
         // Map AI progress (0-100%) to task progress (30-90%)
         const aiProgress = total > 0 ? (current / total) * 100 : 0;
         task.progress = 30 + (aiProgress * 0.6); // 30% to 90%
@@ -361,21 +365,6 @@ export class ParallelGenerationOrchestrator {
 
     task.progress = 100;
     return profiles;
-  }
-
-  private async runOpenAPIGeneration(
-    session: RecordingSession,
-    task: GenerationTask,
-    onProgress?: ProgressCallback
-  ): Promise<OpenAPISpec> {
-    task.progress = 50;
-    this.reportProgress(onProgress);
-
-    const extractor = SchemaExtractor.getInstance();
-    const spec = extractor.extractOpenAPISpec(session);
-
-    task.progress = 100;
-    return spec;
   }
 
   private async runGraphQLInference(
@@ -458,13 +447,11 @@ export class ParallelGenerationOrchestrator {
 
     const service = AutoHealingService.getInstance();
 
-    // First capture current signatures
-    service.captureSignatures(session);
+    // Compare first: capturing first would compare the session with itself.
+    const diffs = service.detectChanges(session);
     task.progress = 60;
     this.reportProgress(onProgress);
-
-    // Then detect changes from previous baseline
-    const diffs = service.detectChanges(session);
+    service.captureSignatures(session);
     task.progress = 100;
 
     return diffs;
@@ -565,9 +552,8 @@ export class ParallelGenerationOrchestrator {
   }
 
   abort(): void {
-    if (this.abortController) {
-      this.abortController.abort();
-    }
+    this.abortController?.abort();
+    AIService.getInstance().cancel();
   }
 
   getTaskStatus(type: GenerationType): GenerationTask | undefined {
@@ -578,206 +564,22 @@ export class ParallelGenerationOrchestrator {
     return Array.from(this.tasks.values());
   }
 
-  // Generate combined test code from all results
-  generateCombinedTestCode(
-    result: ParallelGenerationResult,
-    framework: TestFramework
-  ): string {
-    // If AI-generated tests are available, use them as the primary output
-    if (result.tests && result.tests.length > 0 && result.tests[0].code) {
-      const aiGeneratedCode = result.tests[0].code;
-
-      // Add header comments with metadata
-      const header = [
-        '// Combined Test Suite - Generated by XHRScribe',
-        `// Framework: ${framework}`,
-        `// Generated: ${new Date().toISOString()}`,
-        `// Total generation time: ${result.timing.total}ms`,
-        `// AI-powered with parallel analysis`,
-        '',
-        aiGeneratedCode
-      ];
-
-      return header.join('\n');
-    }
-
-    // Fallback: Generate combined code from individual services (old behavior)
-    const lines: string[] = [];
-
-    lines.push('// Combined Test Suite - Generated by XHRScribe');
-    lines.push(`// Framework: ${framework}`);
-    lines.push(`// Generated: ${new Date().toISOString()}`);
-    lines.push(`// Total generation time: ${result.timing.total}ms`);
-    lines.push('');
-
-    // Imports based on framework
-    lines.push(this.getFrameworkImports(framework));
-    lines.push('');
-
-    // Environment variables section
-    if (result.environment) {
-      lines.push('// ==================== ENVIRONMENT VARIABLES ====================');
-      lines.push(result.environment.templateCode);
-      lines.push('');
-    }
-
-    // Main test suite
-    lines.push(`describe('API Test Suite', () => {`);
-    lines.push('');
-
-    // Performance tests
-    if (result.performance && result.performance.length > 0) {
-      lines.push('  // ==================== PERFORMANCE TESTS ====================');
-      const perfGenerator = PerformanceAssertionGenerator.getInstance();
-      lines.push(perfGenerator.generatePerformanceTestCode(result.performance, framework));
-      lines.push('');
-    }
-
-    // Security tests
-    if (result.security && result.security.length > 0) {
-      lines.push('  // ==================== SECURITY TESTS ====================');
-      const secGenerator = SecurityTestGenerator.getInstance();
-      result.security.forEach(suite => {
-        lines.push(secGenerator.generateSecurityTestCode(suite, framework));
-      });
-      lines.push('');
-    }
-
-    // Scenario tests
-    if (result.scenarios && result.scenarios.scenarios.length > 0) {
-      lines.push('  // ==================== SCENARIO TESTS ====================');
-      const scenarioBuilder = ScenarioBuilder.getInstance();
-      result.scenarios.scenarios.forEach(scenario => {
-        lines.push(scenarioBuilder.generateScenarioTests(scenario, framework));
-      });
-      lines.push('');
-    }
-
-    // Data-driven tests
-    if (result.dataDriven && result.dataDriven.length > 0) {
-      lines.push('  // ==================== DATA-DRIVEN TESTS ====================');
-      const ddGenerator = DataDrivenGenerator.getInstance();
-      result.dataDriven.forEach(test => {
-        lines.push(ddGenerator.generateParameterizedTestCode(test, framework));
-      });
-      lines.push('');
-    }
-
-    lines.push('});');
-
-    // GraphQL tests (separate suite)
-    if (result.graphql && (result.graphql.queries.length > 0 || result.graphql.mutations.length > 0)) {
-      lines.push('');
-      lines.push('// ==================== GRAPHQL TESTS ====================');
-      const gqlInferrer = GraphQLSchemaInference.getInstance();
-      lines.push(gqlInferrer.generateGraphQLTests(result.graphql, framework));
-    }
-
-    // Auto-healing wrapper
-    if (result.autoHealing && result.autoHealing.length > 0) {
-      lines.push('');
-      lines.push('// ==================== AUTO-HEALING WRAPPER ====================');
-      const healingService = AutoHealingService.getInstance();
-      lines.push(healingService.generateSelfHealingWrapper(framework));
-    }
-
-    return lines.join('\n');
-  }
-
-  private getFrameworkImports(framework: TestFramework): string {
-    switch (framework) {
-      case 'playwright':
-        return `import { test, expect, APIRequestContext } from '@playwright/test';`;
-      case 'jest':
-        return `const axios = require('axios');`;
-      case 'vitest':
-        return `import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
-import axios from 'axios';`;
-      case 'cypress':
-        return `/// <reference types="cypress" />`;
-      case 'mocha-chai':
-        return `const chai = require('chai');
-const chaiHttp = require('chai-http');
-const { expect } = chai;
-chai.use(chaiHttp);
-const axios = require('axios');`;
-      case 'mocha':
-        return `const assert = require('assert');
-const axios = require('axios');`;
-      case 'supertest':
-        return `const request = require('supertest');
-const express = require('express');`;
-      case 'pactum':
-        return `const { spec, request } = require('pactum');`;
-      case 'k6':
-        return `import http from 'k6/http';
-import { check, sleep, group } from 'k6';
-import { Rate, Trend, Counter } from 'k6/metrics';
-
-export const options = {
-  vus: 10,
-  duration: '30s',
-  thresholds: {
-    http_req_duration: ['p(95)<500'],
-    http_req_failed: ['rate<0.01'],
-  },
-};`;
-      case 'artillery':
-        return `# Artillery Load Test Configuration
-# Run with: artillery run test.yml`;
-      case 'pytest':
-        return `import pytest
-import requests
-from typing import Dict, Any, List, Optional
-
-BASE_URL = "https://api.example.com"  # Update with actual URL`;
-      case 'httpx':
-        return `import pytest
-import httpx
-import asyncio
-from typing import AsyncGenerator, Dict, Any
-
-BASE_URL = "https://api.example.com"  # Update with actual URL`;
-      case 'restassured':
-        return `import io.restassured.RestAssured;
-import io.restassured.http.ContentType;
-import io.restassured.response.Response;
-import static io.restassured.RestAssured.*;
-import static org.hamcrest.Matchers.*;
-import org.testng.annotations.Test;
-import org.testng.annotations.BeforeClass;`;
-      case 'karate':
-        return `Feature: API Test Suite
-# Generated by XHRscribe
-
-Background:
-  * url baseUrl
-  * header Content-Type = 'application/json'`;
-      case 'postman':
-        return `// Postman Collection - Import this JSON into Postman`;
-      case 'puppeteer':
-        return `const puppeteer = require('puppeteer');
-const axios = require('axios');`;
-      default:
-        return `const axios = require('axios');`;
-    }
+  /** The test file. The other outputs are files of their own, not extra code to merge in. */
+  testCodeOf(result: ParallelGenerationResult): string {
+    const code = result.tests?.[0]?.code;
+    if (!code) throw new Error(result.errors.find(({ task }) => task === 'tests')?.error ?? 'No tests were generated.');
+    return code;
   }
 
   // Export individual artifacts
   exportOpenAPISpec(result: ParallelGenerationResult): string | null {
     if (!result.openapi) return null;
-    const extractor = SchemaExtractor.getInstance();
-    return extractor.exportAsJSON(result.openapi);
+    return JSON.stringify(result.openapi, null, 2);
   }
 
   exportGraphQLSchema(result: ParallelGenerationResult): string | null {
     if (!result.graphql) return null;
     return result.graphql.sdl;
-  }
-
-  exportEnvironmentFile(result: ParallelGenerationResult): string | null {
-    if (!result.environment) return null;
-    return result.environment.envFile;
   }
 
   exportSecurityReport(result: ParallelGenerationResult): string {

@@ -8,6 +8,7 @@ import {
 import { HARProcessor } from './HARProcessor';
 import { StorageService } from '@/services/StorageService';
 import { AIService } from '@/services/AIService';
+import { ContractSnapshotService } from '@/services/ContractSnapshotService';
 import { ExportService } from '@/services/ExportService';
 import { ParallelGenerationOrchestrator } from '@/services/ParallelGenerationOrchestrator';
 import { DataMaskingService } from '@/services/DataMaskingService';
@@ -38,6 +39,8 @@ export class BackgroundService {
   // Hard cap on requests captured per recording session — bounds memory and the
   // periodic session snapshot on long recordings.
   private static readonly MAX_SESSION_REQUESTS = 5000;
+  private static readonly MAX_EARLY_HEADERS = 200;
+  private readonly earlyRequestHeaders = new Map<string, Record<string, string>>();
   // Session ids we've already warned about hitting the cap (warn once each).
   private sessionCapWarned: Set<string> = new Set();
 
@@ -117,12 +120,7 @@ export class BackgroundService {
   /** Translate user privacy settings into DataMaskingService options. */
   private buildMaskingOptions(settings: any) {
     // Register any user-defined custom patterns (deduplicated by the service).
-    if (settings.dataMasking.customPatterns?.length > 0) {
-      settings.dataMasking.customPatterns.forEach((pattern: any) => {
-        this.dataMaskingService.addCustomPattern(pattern);
-      });
-    }
-
+    this.dataMaskingService.setCustomPatterns(settings.dataMasking.customPatterns ?? []);
     return {
       maskEmails: settings.dataMasking.maskEmails,
       maskApiKeys: settings.dataMasking.maskTokens,
@@ -422,8 +420,10 @@ export class BackgroundService {
         }
 
         case 'IMPORT_SESSION':
+          // Imported files hold credentials as often as recordings do.
+          await this.maskSessionData(message.payload);
           await this.storageService.saveSession(message.payload);
-          sendResponse({ success: true });
+          sendResponse({ success: true, session: message.payload });
           break;
 
         case 'CLEAR_GENERATION_STATE':
@@ -454,6 +454,10 @@ export class BackgroundService {
 
         case 'EXPORT_ENV_FILE':
           await this.handleExportEnvFile(message, sendResponse);
+          break;
+
+        case 'EXPORT_PACT':
+          await this.handleExportPact(message, sendResponse);
           break;
 
         case 'EXPORT_SECURITY_REPORT':
@@ -756,7 +760,6 @@ export class BackgroundService {
 
     // Save contract snapshots for API contract testing
     try {
-      const { ContractSnapshotService } = await import('@/services/ContractSnapshotService');
       const contractService = ContractSnapshotService.getInstance();
       await contractService.saveSnapshots(session);
     } catch (error) {
@@ -938,9 +941,10 @@ export class BackgroundService {
       method: request.method,
       type: this.getRequestType(request, initiator),
       timestamp: timestamp * 1000,
-      requestHeaders: request.headers,
+      requestHeaders: { ...request.headers, ...this.earlyRequestHeaders.get(requestId) },
       requestBody: request.postData
     };
+    this.earlyRequestHeaders.delete(requestId);
 
     // Add to session synchronously so that the response/loadingFinished
     // events (which look the request up by id) can always find it. Masking
@@ -961,7 +965,8 @@ export class BackgroundService {
 
     // Update request with response data
     request.status = response.status;
-    request.responseHeaders = response.headers;
+    // The extra info can come first, and holds more, so it wins.
+    request.responseHeaders = { ...response.headers, ...request.responseHeaders };
     request.duration = (timestamp * 1000) - request.timestamp;
 
     // Detect gRPC/Protobuf from content-type
@@ -981,8 +986,20 @@ export class BackgroundService {
     const { requestId, headers } = params;
     if (!requestId || !headers) return;
     const request = session.requests.find(r => r.id === requestId);
-    if (!request) return;
+    if (!request) {
+      this.holdRequestHeaders(requestId, headers);
+      return;
+    }
     request.requestHeaders = { ...(request.requestHeaders || {}), ...headers };
+  }
+
+  // CDP doesn't promise that a request is announced before its extra info.
+  // Most held entries belong to requests the filters skip, so old ones go first.
+  private holdRequestHeaders(requestId: string, headers: Record<string, string>): void {
+    this.earlyRequestHeaders.set(requestId, headers);
+    if (this.earlyRequestHeaders.size > BackgroundService.MAX_EARLY_HEADERS) {
+      this.earlyRequestHeaders.delete(this.earlyRequestHeaders.keys().next().value!);
+    }
   }
 
   // Merge the real response headers (including Set-Cookie + security headers)
@@ -1276,7 +1293,7 @@ export class BackgroundService {
       await chrome.action.setIcon({ tabId, path });
       await chrome.action.setTitle({ 
         tabId, 
-        title: recording ? 'XHRScribe - Recording... 🔴' : 'XHRScribe - Click to start recording' 
+        title: recording ? 'XHRScribe: recording' : 'XHRScribe: open panel' 
       });
     } catch {
       // Silently continue if icon update fails - it's not critical
@@ -1466,7 +1483,7 @@ export class BackgroundService {
               generationState: {
                 status: 'generating',
                 sessionId,
-                progress: Math.round(progress.overall * 100),
+                progress: Math.round(progress.overall),
                 stage: progress.currentTask || 'Generating...',
                 startTime: Date.now(),
               }
@@ -1484,7 +1501,7 @@ export class BackgroundService {
         }
       );
 
-      const testCode = orchestrator.generateCombinedTestCode(result, options.framework);
+      const testCode = orchestrator.testCodeOf(result);
 
       // Persist completed result
       chrome.storage.session.set({
@@ -1493,7 +1510,7 @@ export class BackgroundService {
           sessionId,
           progress: 100,
           stage: 'Complete',
-          result: { code: testCode, id: `parallel_${Date.now()}`, framework: options.framework, qualityScore: 0, estimatedTokens: 0, estimatedCost: 0 },
+          result: result.tests?.[0],
         }
       }).catch((e: unknown) => Logger.getInstance().warn('Failed to persist parallel completion', { error: e }, 'BackgroundService'));
 
@@ -1533,6 +1550,11 @@ export class BackgroundService {
     const session = await this.getSessionOrFail(message.payload.sessionId, sendResponse);
     if (!session) return;
     sendResponse(this.exportController.openAPI(session));
+  }
+
+  private async handleExportPact(message: BackgroundMessage, sendResponse: (response?: any) => void): Promise<void> {
+    const session = await this.getSessionOrFail(message.payload.sessionId, sendResponse);
+    if (session) sendResponse(ExportController.getInstance().pact(session));
   }
 
   private async handleExportGraphQL(message: BackgroundMessage, sendResponse: (response?: any) => void): Promise<void> {

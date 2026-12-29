@@ -39,7 +39,7 @@ export default [
       ...typescript.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': ['error', {
         argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_'
+        varsIgnorePattern: '^(_|React$)'
       }],
       '@typescript-eslint/explicit-module-boundary-types': 'off',
       '@typescript-eslint/no-explicit-any': 'warn',
@@ -56,6 +56,11 @@ export default [
         version: 'detect',
       },
     },
+  },
+  {
+    // Runs in Node, with functions that are handed to the browser.
+    files: ['e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node, chrome: 'readonly' } },
   },
   {
     files: ['**/*.js', '**/*.mjs'],

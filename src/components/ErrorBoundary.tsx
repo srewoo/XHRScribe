@@ -1,7 +1,8 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Box, Typography, Button, Paper, Alert } from '@mui/material';
-import Refresh from '@mui/icons-material/Refresh';
-import BugReport from '@mui/icons-material/BugReport';
+import { Box, Button, Typography } from '@mui/material';
+import { layout } from '@/designTokens';
+import { CodePane } from '@/components/ui/CodePane';
+import { Disclosure } from '@/components/ui/Disclosure';
 
 interface Props {
   children: ReactNode;
@@ -87,63 +88,20 @@ export class ErrorBoundary extends Component<Props, State> {
         return <>{this.props.fallback}</>;
       }
 
+      const { error, errorInfo } = this.state;
+      const details = [error?.stack, errorInfo?.componentStack].filter(Boolean).join('\n');
       return (
-        <Box sx={{ p: 3, minHeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Paper sx={{ p: 3, maxWidth: 500, width: '100%' }}>
-            <Alert severity="error" sx={{ mb: 2 }}>
-              <Typography variant="h6" gutterBottom>
-                Something went wrong
-              </Typography>
-            </Alert>
-
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {this.state.error?.message || 'An unexpected error occurred'}
-            </Typography>
-
-            {!chrome.runtime.getManifest().update_url && this.state.error?.stack && (
-              <Box sx={{
-                mb: 2,
-                p: 1,
-                bgcolor: 'grey.100',
-                borderRadius: 1,
-                maxHeight: 200,
-                overflow: 'auto'
-              }}>
-                <Typography variant="caption" component="pre" sx={{ fontFamily: 'monospace' }}>
-                  {this.state.error.stack}
-                </Typography>
-              </Box>
-            )}
-
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button
-                variant="contained"
-                color="primary"
-                startIcon={<Refresh />}
-                onClick={this.handleReset}
-                size="small"
-              >
-                Try Again
-              </Button>
-              <Button
-                variant="outlined"
-                color="secondary"
-                startIcon={<BugReport />}
-                onClick={() => {
-                  const errorReport = {
-                    message: this.state.error?.message,
-                    stack: this.state.error?.stack,
-                    componentStack: this.state.errorInfo?.componentStack
-                  };
-                  console.log('Error Report:', errorReport);
-                  alert('Error details logged to console');
-                }}
-                size="small"
-              >
-                Report Issue
-              </Button>
-            </Box>
-          </Paper>
+        <Box role="alert" sx={{ p: 3, maxWidth: layout.settingsWidth }}>
+          <Typography variant="h2" component="h1">Something went wrong</Typography>
+          <Typography color="text.secondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>
+            {error?.message || 'The panel stopped unexpectedly.'}
+          </Typography>
+          <Button variant="contained" size="large" onClick={this.handleReset} sx={{ my: 3 }}>Try again</Button>
+          {details && (
+            <Disclosure title="Technical details">
+              <CodePane label="Include this when you report the problem">{details}</CodePane>
+            </Disclosure>
+          )}
         </Box>
       );
     }

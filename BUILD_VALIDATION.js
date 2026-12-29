@@ -70,6 +70,15 @@ try {
   addResult('Background Script Logging', false, error.message);
 }
 
+// Test 6b: a service worker has no document, so a lazily loaded chunk crashes it
+try {
+  const worker = fs.readFileSync('dist/background.js', 'utf8');
+  const lazy = /\.chunk\.js|webpackChunk|createElement\("script"\)/.test(worker);
+  addResult('Background Script Self-Contained', !lazy, lazy ? 'background.js loads extra chunks; replace import() with static imports' : 'No lazy chunks');
+} catch (error) {
+  addResult('Background Script Self-Contained', false, error.message);
+}
+
 // Test 7: Check total build size
 try {
   const getDirectorySize = (dir) => {
