@@ -3,22 +3,22 @@ import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/materi
 import { Disclosure } from '@/components/ui/Disclosure';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useConfirm } from '@/components/ui/useConfirm';
+import { labelOf } from '@/services/llm/providers';
 import { useStore } from '@/store/useStore';
-import { RecordingSession } from '@/types';
+import { AIProvider, RecordingSession } from '@/types';
 import { hostOf, plural } from '@/utils/format';
 import { useGenerateForm } from '../hooks/useGenerateForm';
 import { useGeneration } from '../hooks/useGeneration';
 import { useMaintenanceHints } from '../hooks/useMaintenanceHints';
 import { sessionSource } from '../sessionLabels';
 import CapturedRequests from './generate/CapturedRequests';
-import { estimateCost } from './generate/costEstimate';
+import { costLabel, estimateCost } from './generate/costEstimate';
 import EndpointPicker from './generate/EndpointPicker';
 import { summariseEndpoints } from './generate/endpoints';
 import { CheckFields, OutputFields, TargetFields } from './generate/FormFields';
 import GenerateBar from './generate/GenerateBar';
 import ResultsSection from './generate/ResultsSection';
 import SecurityScan from './generate/SecurityScan';
-import { PROVIDER_LABELS } from './modelOptions';
 import ReplayPanel from './ReplayPanel';
 
 interface GeneratePanelProps {
@@ -59,6 +59,19 @@ function SessionTools({ session, askConfirm }: { session: RecordingSession; askC
   );
 }
 
+function SetupNotice({ provider, noModel }: { provider: AIProvider; noModel: boolean }) {
+  const { settings } = useStore();
+  const name = labelOf(provider, settings);
+  const custom = provider === 'custom';
+  return (
+    <Alert severity="info" action={<Button onClick={() => chrome.runtime.openOptionsPage()}>{custom ? 'Settings' : 'Add key'}</Button>}>
+      {noModel
+        ? `Without ${custom ? 'a provider' : 'a key'}, tests come from the recording alone. ${custom ? `Add the address of ${settings?.customProvider?.name.trim() || 'your custom provider'}` : `Add your ${name} API key`} to get suggestions for extra cases too.`
+        : `There is no ${name} API key, so your other provider will suggest the extra cases.`}
+    </Alert>
+  );
+}
+
 function GenerateForSession({ session, sessions }: { session: RecordingSession; sessions: RecordingSession[] }) {
   const { form, updateForm, keyMissing, noModel, settingsLoaded } = useGenerateForm();
   const { askConfirm, confirmDialog } = useConfirm();
@@ -69,7 +82,7 @@ function GenerateForSession({ session, sessions }: { session: RecordingSession; 
   useEffect(() => { setExcluded(new Set()); }, [session.id]);
 
   const busy = status !== null;
-  const { cost, endpointCount } = estimateCost(session, form.provider, form.model, form.checks, excluded);
+  const estimate = estimateCost(session, form.provider, form.model, form.checks, excluded);
   const fields = { form, onChange: updateForm, disabled: busy };
 
   return (
@@ -77,13 +90,7 @@ function GenerateForSession({ session, sessions }: { session: RecordingSession; 
       {result && !busy && <ResultsSection result={result} session={session} />}
       <Box sx={{ pt: result && !busy ? 6 : 3, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 3 }}>
         <SessionPicker session={session} sessions={sessions} disabled={busy} />
-        {keyMissing && (
-          <Alert severity="info" action={<Button onClick={() => chrome.runtime.openOptionsPage()}>Add key</Button>}>
-            {noModel
-              ? `Without a key, tests come from the recording alone. Add your ${PROVIDER_LABELS[form.provider]} API key to get suggestions for extra cases too.`
-              : `There is no ${PROVIDER_LABELS[form.provider]} API key, so your other provider will suggest the extra cases.`}
-          </Alert>
-        )}
+        {keyMissing && <SetupNotice provider={form.provider} noModel={noModel} />}
         {hints.length > 0 && (
           <Alert severity="info">{hints.map((hint) => <Typography key={hint}>{hint}</Typography>)}</Alert>
         )}
@@ -96,8 +103,8 @@ function GenerateForSession({ session, sessions }: { session: RecordingSession; 
       <GenerateBar
         status={status}
         error={error}
-        endpointCount={endpointCount}
-        cost={form.provider === 'local' ? undefined : noModel ? 0 : cost}
+        endpointCount={estimate.endpointCount}
+        cost={costLabel(estimate, { local: form.provider === 'local', noModel })}
         ready={settingsLoaded}
         hasResult={Boolean(result)}
         onGenerate={generate}

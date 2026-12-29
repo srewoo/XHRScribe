@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import axios from 'axios';
 import { ThemedProvider } from '@/components/ThemedProvider';
 import type { RecordingSession } from '@/types';
 import { defaultSettings } from '@/options/defaultSettings';
@@ -18,6 +19,7 @@ const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name
 const renderApp = async () => { await act(async () => { render(<ThemedProvider><App /></ThemedProvider>); }); };
 
 beforeEach(() => {
+  jest.spyOn(axios, 'get').mockRejectedValue(new Error('offline'));
   replies = {
     GET_SESSIONS: { success: true, sessions },
     GET_STATUS: { success: true, status: { recording: false } },

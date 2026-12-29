@@ -16,6 +16,7 @@ export class RateLimiter {
     'openai': { maxRequests: 60, windowMs: 60000 }, // 60 requests per minute
     'anthropic': { maxRequests: 50, windowMs: 60000 }, // 50 requests per minute
     'gemini': { maxRequests: 60, windowMs: 60000 }, // 60 requests per minute
+    'custom': { maxRequests: 60, windowMs: 60000 }, // 60 requests per minute
     'local': { maxRequests: 100, windowMs: 60000 }, // 100 requests per minute
     'default': { maxRequests: 30, windowMs: 60000 } // 30 requests per minute
   };

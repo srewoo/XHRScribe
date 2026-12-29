@@ -1,7 +1,7 @@
 import { AskConfirm } from '@/components/ui/useConfirm';
+import { connectionFor, labelOf } from '@/services/llm/providers';
 import { AIProvider, RecordingSession, Settings } from '@/types';
 import { plural } from '@/utils/format';
-import { PROVIDER_LABELS } from '../modelOptions';
 import { DEFAULT_COST_CAP_USD, estimateCost } from './costEstimate';
 import { GenerateForm } from './form';
 import { scanForSensitiveData } from './sensitiveData';
@@ -16,10 +16,12 @@ interface GateInput {
 
 /**
  * Who may receive the data: the chosen provider, or the others with a key that
- * the run falls back to. Empty when there is no key, so nothing is sent.
+ * the run falls back to. A custom provider has no fallback. Empty when nothing
+ * is set up, so nothing is sent.
  */
 export function recipients(provider: AIProvider, settings?: Settings): AIProvider[] {
-  const withKey = (['openai', 'anthropic', 'gemini'] as const).filter((name) => settings?.apiKeys?.[name]);
+  if (provider === 'custom') return connectionFor(provider, settings) ? [provider] : [];
+  const withKey = (['openai', 'anthropic', 'gemini'] as const).filter((name) => connectionFor(name, settings));
   return [...withKey].sort((a, b) => Number(b === provider) - Number(a === provider));
 }
 
@@ -33,7 +35,7 @@ export async function confirmGates({ session, form, excluded, settings, askConfi
 
   const receiving = recipients(form.provider, settings);
   if (receiving.length === 0) return true;
-  const provider = receiving.map((name) => PROVIDER_LABELS[name]).join(' or ');
+  const provider = receiving.map((name) => labelOf(name, settings)).join(' or ');
   const report = scanForSensitiveData(session.requests, excluded);
   if (report) {
     const confirmed = await askConfirm({
@@ -46,8 +48,15 @@ export async function confirmGates({ session, form, excluded, settings, askConfi
   }
 
   const cap = settings?.advanced?.maxGenerationCost ?? DEFAULT_COST_CAP_USD;
-  const { cost } = estimateCost(session, form.provider, form.model, form.checks, excluded);
-  if (cost <= cap) return true;
+  const { cost, upperCost, estimatedTokens } = estimateCost(session, form.provider, form.model, form.checks, excluded);
+  if (upperCost <= cap) return true;
+  if (cost === undefined) {
+    return askConfirm({
+      title: 'Continue without a known price?',
+      message: `XHRScribe has no price for ${form.model}. This run uses about ${estimatedTokens.toLocaleString('en-US')} tokens, which could go over your $${cap.toFixed(2)} limit.`,
+      confirmLabel: 'Generate anyway',
+    });
+  }
   return askConfirm({
     title: `Spend about $${cost.toFixed(2)}?`,
     message: `This is over your $${cap.toFixed(2)} limit per run. The real cost depends on how much ${provider} returns.`,

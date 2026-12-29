@@ -117,28 +117,11 @@ export type AIProvider =
   | 'openai'
   | 'anthropic'
   | 'gemini'
+  | 'custom'
   | 'local';
 
-// NOTE: these identifiers are the REAL provider API model IDs and are sent
-// verbatim in each provider's request. Keep them in sync with the providers.
-export type AIModel =
-  // OpenAI Models
-  | 'gpt-4o'                     // Flagship multimodal
-  | 'gpt-4o-mini'                // Fast, cheaper 4o-class
-  | 'gpt-4.1'                    // 1M context, low latency
-  | 'gpt-4.1-mini'              // Cheapest, fastest
-  // Anthropic Claude Models
-  | 'claude-opus-4-8'            // Claude Opus 4.8 (most capable)
-  | 'claude-sonnet-4-6'          // Claude Sonnet 4.6 (balanced)
-  | 'claude-haiku-4-5-20251001'  // Claude Haiku 4.5 (fast & cheap)
-  // Google Gemini Models
-  | 'gemini-2.5-flash'           // Gemini 2.5 Flash (latest flash)
-  | 'gemini-2.5-pro'             // Gemini 2.5 Pro (GA pro tier)
-  | 'gemini-2.0-flash'           // Gemini 2.0 Flash (cost-efficient)
-  // Local Models
-  | 'llama-3.2'                  // Latest Llama
-  | 'deepseek-coder'             // Code-specific
-  | 'qwen2.5-coder';             // Code-specific
+/** The provider's own model id, sent as it is. Any id works: providers list theirs. */
+export type AIModel = string;
 
 export interface GenerationOptions {
   framework: TestFramework;
@@ -199,7 +182,8 @@ export interface GeneratedTest {
   code: string;
   qualityScore: number;
   estimatedTokens: number;
-  estimatedCost: number;
+  /** USD. Undefined when the model's price isn't known. */
+  estimatedCost?: number;
   warnings?: string[];
   suggestions?: string[];
   metadata?: {
@@ -218,7 +202,10 @@ export interface Settings {
     openai?: string;
     anthropic?: string;
     gemini?: string;
+    custom?: string;
   };
+  /** An OpenAI-compatible API. Its key is in `apiKeys`, which is encrypted. */
+  customProvider?: { name: string; baseUrl: string };
   privacyMode: 'local' | 'cloud' | 'hybrid';
   authGuide?: string; // Custom authentication instructions for LLM
   dataMasking: {

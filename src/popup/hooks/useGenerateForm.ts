@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { connectionFor } from '@/services/llm/providers';
 import { useStore } from '@/store/useStore';
 import { DEFAULT_FORM, GenerateForm } from '../components/generate/form';
 import { recipients } from '../components/generate/gates';
-import { providerOf } from '../components/modelOptions';
 
 /** Form state, seeded once from the saved default model. */
 export function useGenerateForm() {
@@ -20,8 +20,8 @@ export function useGenerateForm() {
 
   useEffect(() => {
     if (!settings || modelChosen.current) return;
-    const model = settings.aiModel || DEFAULT_FORM.model;
-    setForm((prev) => ({ ...prev, model, provider: providerOf(model) }));
+    const { aiProvider: provider, aiModel: model } = settings;
+    setForm((prev) => ({ ...prev, ...(provider ? { provider, model } : {}) }));
   }, [settings]);
 
   const updateForm = (changes: Partial<GenerateForm>) => {
@@ -29,7 +29,7 @@ export function useGenerateForm() {
     setForm((prev) => ({ ...prev, ...changes }));
   };
 
-  const keyMissing = settings !== undefined && form.provider !== 'local' && !settings.apiKeys?.[form.provider];
+  const keyMissing = settings !== undefined && !connectionFor(form.provider, settings);
   /** No provider can be asked, so the recording alone decides. */
   const noModel = keyMissing && recipients(form.provider, settings).length === 0;
   return { form, updateForm, keyMissing, noModel, settingsLoaded: settings !== undefined };

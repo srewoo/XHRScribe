@@ -1,11 +1,12 @@
 import { AIModel, AIProvider, GenerationOptions, Settings } from '@/types';
 import { Logger } from '@/services/logging/Logger';
 import { Completion, CompletionError, complete } from './llm/complete';
+import { connectionFor } from './llm/providers';
 import type { Ask } from './spec/enrich';
 import { PlanOptions } from './spec/types';
 
 /** Tried in this order when the chosen provider fails. Only those with a key. */
-const FALLBACKS: ReadonlyArray<{ provider: Exclude<AIProvider, 'local'>; model: AIModel }> = [
+const FALLBACKS: ReadonlyArray<{ provider: 'openai' | 'anthropic' | 'gemini'; model: AIModel }> = [
   { provider: 'gemini', model: 'gemini-2.5-flash' },
   { provider: 'openai', model: 'gpt-4.1-mini' },
   { provider: 'anthropic', model: 'claude-haiku-4-5-20251001' },
@@ -25,14 +26,15 @@ export function planOptions(options: GenerationOptions): PlanOptions {
   };
 }
 
-interface Candidate { provider: AIProvider; model: AIModel; apiKey?: string; failures: number }
+interface Candidate { provider: AIProvider; model: AIModel; apiKey?: string; baseUrl?: string; name?: string; failures: number }
 
 function candidatesFor({ provider, model }: GenerationOptions, settings: Settings | undefined): Candidate[] {
   const keys = settings?.apiKeys ?? {};
-  // Someone who picked a local model chose to keep traffic on this machine.
-  if (provider === 'local') return [{ provider, model, failures: 0 }];
+  const chosen: Candidate = { ...connectionFor(provider, settings), provider, model, failures: 0 };
+  // Someone who picked a local model or their own server chose where the traffic goes.
+  if (provider === 'local' || provider === 'custom') return [chosen];
   return [
-    { provider, model, apiKey: keys[provider], failures: 0 },
+    chosen,
     ...FALLBACKS.filter((other) => other.provider !== provider && keys[other.provider]).map((other) => ({ ...other, apiKey: keys[other.provider], failures: 0 })),
   ];
 }
@@ -51,9 +53,9 @@ export function createAsker(options: GenerationOptions, settings: Settings | und
   const ask: Ask = async (question): Promise<Completion> => {
     for (const candidate of candidates) {
       if (candidate.failures >= MAX_FAILURES) continue;
-      const { provider, model, apiKey } = candidate;
+      const { provider, model, apiKey, baseUrl, name } = candidate;
       try {
-        const answer = await complete({ provider, model, apiKey, ...question, signal });
+        const answer = await complete({ provider, model, apiKey, baseUrl, name, ...question, signal });
         candidate.failures = 0;
         answeredBy.add(provider);
         return answer;

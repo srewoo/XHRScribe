@@ -104,7 +104,7 @@ export class AIService {
       code,
       qualityScore: coverageScore(facts),
       estimatedTokens: enrichment.inputTokens + enrichment.outputTokens,
-      estimatedCost: costOf(options.model, enrichment.inputTokens, enrichment.outputTokens),
+      estimatedCost: costOf(options.provider, options.model, enrichment.inputTokens, enrichment.outputTokens),
       warnings: [
         ...(facts.syntaxError ? [`This file has a syntax error: ${facts.syntaxError}. Please report it.`] : []),
         ...guideWarnings,

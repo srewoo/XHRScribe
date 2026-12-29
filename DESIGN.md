@@ -57,6 +57,7 @@ Transitions take 200ms and only explain a change of state. Nothing loops except 
 | Destructive or costly step | `useConfirm`, with a button that names the action |
 | Code | `CodePane` or `CodeBlock` |
 | Method and status | `MethodLabel` and `StatusCode` |
+| One of a long or loaded list | `Autocomplete`, so it can be searched |
 | One of a few | Radio buttons |
 | Any of several | Checkboxes. No switches: settings are saved explicitly |
 | Invalid input | Message directly under the field, saying how to fix it |

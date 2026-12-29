@@ -49,6 +49,10 @@ Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and
 
 A key is optional. Without one you get the full suite from the recording and the rule-based exploratory tests. Add a key for OpenAI, Anthropic or Google in Settings to get suggested cases as well. If your chosen provider fails, others you have added a key for are tried.
 
+The model list comes from the provider, so it shows what your key can use. It is kept for an hour or until the browser closes; **Reload model list** in Settings reads it again. Models that can't answer with text, such as embedding and image models, are left out. You can also type a model name.
+
+**Custom provider** in Settings takes any service with an OpenAI-compatible API: OpenRouter, Groq, LM Studio, vLLM, a company gateway. Enter its base URL (the part before `/chat/completions`), a key if it needs one, and choose **Check connection**. Plain `http://` is accepted only for servers on your own machine or network. A custom provider has no fallback: if it fails, no other provider is asked.
+
 To keep everything on your machine, use [Ollama](https://ollama.com). It rejects requests from extensions unless you allow them:
 
 ```bash
@@ -67,6 +71,7 @@ Both need a build and, once, `npx playwright install chromium`. Some frameworks 
 ```bash
 npm run benchmark -- --only jest,pytest --api shop
 npm run benchmark -- --only jest --model   # with suggestions from Ollama
+npm run test:providers                     # sets up and uses a custom provider in the built extension
 ```
 
 ## Privacy

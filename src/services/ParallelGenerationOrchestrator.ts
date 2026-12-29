@@ -1,4 +1,4 @@
-import { RecordingSession, TestFramework, GeneratedTest, GenerationOptions as AIGenerationOptions } from '@/types';
+import { AIProvider, RecordingSession, TestFramework, GeneratedTest, GenerationOptions as AIGenerationOptions } from '@/types';
 import { getEndpointSignature } from './EndpointGrouper';
 import { SmartAssertionBuilder, AssertionSuggestion } from './SmartAssertionBuilder';
 import { PerformanceAssertionGenerator, EndpointPerformanceProfile } from './PerformanceAssertionGenerator';
@@ -70,7 +70,7 @@ export interface GenerationOptions {
   excludedEndpoints?: string[]; // Endpoint signatures to exclude (e.g., "GET:/api/users")
   dataDrivenConfig?: DataDrivenConfig;
   // AI-specific options (only used when enableAITests is true)
-  aiProvider?: 'openai' | 'anthropic' | 'gemini' | 'local';
+  aiProvider?: AIProvider;
   aiModel?: string;
   includeAuth?: boolean;
   includeErrorScenarios?: boolean;
@@ -272,7 +272,7 @@ export class ParallelGenerationOrchestrator {
     const aiOptions: AIGenerationOptions = {
       framework: options.framework,
       provider: options.aiProvider || 'openai',
-      model: options.aiModel as any || 'gpt-4.1-mini',
+      model: options.aiModel ?? 'gpt-4.1-mini',
       includeAuth: options.includeAuth ?? true,
       includeErrorScenarios: options.includeErrorScenarios ?? true,
       includePerformanceTests: options.includePerformanceTests ?? true,

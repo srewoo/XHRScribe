@@ -1,10 +1,10 @@
 import React from 'react';
-import { Box, Checkbox, FormControl, FormControlLabel, FormLabel, ListSubheader, MenuItem, Radio, RadioGroup, Slider, TextField, Typography } from '@mui/material';
+import { Box, Checkbox, FormControl, FormControlLabel, FormLabel, MenuItem, Radio, RadioGroup, Slider, TextField, Typography } from '@mui/material';
 import { layout } from '@/designTokens';
-import { AIModel, TestFramework } from '@/types';
-import { modelsFor, PROVIDER_LABELS, providerOf, PROVIDERS } from '../modelOptions';
+import { TestFramework } from '@/types';
 import { CHECK_LABELS, Coverage, entriesOf, EXTRAS, GenerateForm, OutputMode } from './form';
 import { FRAMEWORKS } from './frameworks';
+import ModelPicker from './ModelPicker';
 
 const MAX_PARALLEL = 5;
 
@@ -22,18 +22,7 @@ export function TargetFields({ form, onChange, disabled }: FieldsProps) {
       <TextField select fullWidth size="small" label="Test framework" value={form.framework} disabled={disabled} onChange={(e) => onChange({ framework: e.target.value as TestFramework })}>
         {entriesOf(FRAMEWORKS).map(([value, { label }]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
       </TextField>
-      <TextField
-        select fullWidth size="small" label="AI model" value={form.model} disabled={disabled}
-        onChange={(e) => {
-          const model = e.target.value as AIModel;
-          onChange({ model, provider: providerOf(model) });
-        }}
-      >
-        {PROVIDERS.flatMap((provider) => [
-          <ListSubheader key={provider} sx={{ pointerEvents: 'none' }}>{PROVIDER_LABELS[provider]}</ListSubheader>,
-          ...modelsFor(provider).map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>),
-        ])}
-      </TextField>
+      <ModelPicker form={form} onChange={onChange} disabled={disabled} />
     </Box>
   );
 }

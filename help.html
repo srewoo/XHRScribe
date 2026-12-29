@@ -53,6 +53,8 @@
         </ul>
         <p>To keep everything on your machine, choose a local model instead. It needs Ollama and no key. Ollama has to accept requests from extensions, so start it with <code>OLLAMA_ORIGINS='chrome-extension://*' ollama serve</code>.</p>
 
+        <p>You can also use any other service with an OpenAI-compatible API, such as OpenRouter, Groq, LM Studio or a company gateway. Enter its address under <strong>Custom provider</strong> in Settings, add a key if it needs one, and choose <strong>Check connection</strong>.</p>
+
         <h2>Record a session</h2>
         <ol>
             <li>Open the page you want to test and click the XHRScribe icon.</li>
@@ -76,7 +78,7 @@
         <h2>Generate tests</h2>
         <ol>
             <li>Open a session, or choose one in the <strong>Generate</strong> tab.</li>
-            <li>Pick a test framework and an AI model.</li>
+            <li>Pick a test framework and an AI model. The list holds the models of every provider you have set up.</li>
             <li>Untick any endpoint you don't want covered.</li>
             <li>Generate, then copy the result, download the file, or choose <strong>Download as a project</strong> for a zip that is ready to install and run.</li>
         </ol>
@@ -97,7 +99,7 @@
 
         <h2>Settings</h2>
         <h3>AI</h3>
-        <p>API keys, the default provider and model, and notes on how your API signs in. Those notes are added to every request to the AI.</p>
+        <p>API keys, a custom provider, the default provider and model, and notes on how your API signs in. The model list shows what your key can use; choose <strong>Reload model list</strong> if a new model is missing, or type its name. Those notes are added to every request to the AI.</p>
         <h3>Privacy</h3>
         <p>Which values are masked, plus your own patterns for things like customer numbers.</p>
         <h3>Filtering</h3>
@@ -111,7 +113,7 @@
         <h3>The panel doesn't open</h3>
         <p>Chrome doesn't allow extensions on its own pages or the Chrome Web Store. Try an ordinary website, and reload it if the extension was just installed or updated.</p>
         <h3>Generation fails</h3>
-        <p>Use the check beside the key in Settings, AI. If the key is accepted, look at your credit with the provider, or untick some endpoints and try again.</p>
+        <p>Choose <strong>Verify</strong> beside the key, or <strong>Check connection</strong> for a custom provider, in Settings, AI. If the key is accepted, look at your credit with the provider, or untick some endpoints and try again.</p>
         <h3>Settings won't save</h3>
         <p>Clear encrypted data in Settings, Advanced. This deletes your API keys and recorded sessions, so export any session you need first.</p>
     </main>

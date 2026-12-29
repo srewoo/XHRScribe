@@ -8,20 +8,14 @@ interface GenerateBarProps {
   status: GenerationStatus | null;
   error: string | null;
   endpointCount: number;
-  /** Undefined for local models. 0 when no model will be asked. */
-  cost?: number;
+  /** What the run is expected to cost, in words. */
+  cost: string;
   ready: boolean;
   /** A result is already on screen, so downloading it is the main action. */
   hasResult: boolean;
   onGenerate: () => void;
   onCancel: () => void;
   onDismissError: () => void;
-}
-
-function costLabel(cost: number | undefined): string {
-  if (cost === undefined) return 'Free, runs locally';
-  if (cost === 0) return 'Free, no model needed';
-  return cost < 0.01 ? 'Under $0.01' : `About $${cost.toFixed(2)}`;
 }
 
 function Progress({ status, onCancel }: { status: GenerationStatus; onCancel: () => void }) {
@@ -56,7 +50,7 @@ export default function GenerateBar(props: GenerateBarProps) {
       {status ? <Progress status={status} onCancel={onCancel} /> : (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Box sx={{ flex: 1, minWidth: 0, fontVariantNumeric: 'tabular-nums' }}>
-            <Typography variant="subtitle2" component="p">{costLabel(cost)}</Typography>
+            <Typography variant="subtitle2" component="p">{cost}</Typography>
             <Typography color="text.secondary" noWrap>
               {endpointCount === 0 ? 'Tick at least one endpoint' : `Estimate for ${plural(endpointCount, 'endpoint')}`}
             </Typography>

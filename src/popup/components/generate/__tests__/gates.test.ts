@@ -57,6 +57,22 @@ describe('who receives the data', () => {
     expect(ask.mock.calls[0][0].message).not.toMatch(/OpenAI/);
   });
 
+  it('names a custom provider, and nobody else', async () => {
+    const ask = jest.fn().mockResolvedValue(false);
+    const own = { ...settings({ openai: 'k' }), customProvider: { name: 'My gateway', baseUrl: 'https://llm.example.com/v1' } } as Settings;
+    await run(ask, { form: { ...DEFAULT_FORM, provider: 'custom', model: 'm' }, session: personal, settings: own });
+    expect(ask.mock.calls[0][0].message).toMatch(/My gateway/);
+    expect(recipients('custom', own)).toEqual(['custom']);
+    expect(recipients('openai', own)).toEqual(['openai']);
+    expect(recipients('custom', settings({ openai: 'k' }))).toEqual([]);
+  });
+
+  it('asks before a run whose price is unknown and could pass the limit', async () => {
+    const ask = jest.fn().mockResolvedValue(true);
+    await run(ask, { form: { ...DEFAULT_FORM, model: 'gpt-brand-new' }, settings: withCap(0) });
+    expect(ask.mock.calls[0][0].title).toMatch(/without a known price/);
+  });
+
   it('lists the chosen provider first', () => {
     expect(recipients('gemini', settings({ openai: 'k', gemini: 'k' }))).toEqual(['gemini', 'openai']);
   });

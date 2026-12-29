@@ -42,9 +42,10 @@
 <body>
     <h1>Privacy Policy for XHRScribe</h1>
     <p><strong>Last Updated: December 2026</strong></p>
+    <p>Privacy questions or data requests: <a href="mailto:srewoo@gmail.com">srewoo@gmail.com</a></p>
 
     <div class="highlight">
-        <strong>TL;DR:</strong> XHRScribe processes your network data locally by default. When you add a key for a cloud AI provider, masked request and response data is sent to it over HTTPS. You have complete control over what data is collected and how it's processed.
+        <strong>TL;DR:</strong> XHRScribe processes your network data locally by default. When you set up an AI provider, masked request and response data is sent to it. You have complete control over what data is collected and how it's processed.
     </div>
 
     <h2>Overview</h2>
@@ -62,11 +63,12 @@
     <h3>Data Processing</h3>
     <ul>
         <li><strong>Local Processing:</strong> All data is processed locally on your device by default</li>
-        <li><strong>AI Service Integration:</strong> When using cloud AI providers, masked request and response data is sent over HTTPS to the provider you choose. If it fails, other providers you have added a key for are tried:
+        <li><strong>AI Service Integration:</strong> When using cloud AI providers, masked request and response data is sent to the provider you choose. If OpenAI, Anthropic or Google fails, the others you have added a key for are tried:
             <ul>
                 <li>OpenAI (if selected)</li>
                 <li>Anthropic Claude (if selected)</li>
                 <li>Google Gemini (if selected)</li>
+                <li>A custom provider at an address you enter (if selected). If it fails, no other provider is tried</li>
             </ul>
         </li>
         <li><strong>Local Model Option:</strong> You can use local AI models for complete offline processing</li>
@@ -102,7 +104,7 @@
 
     <h3>Data Transmission</h3>
     <ul>
-        <li><strong>HTTPS Only:</strong> All external communications use HTTPS/TLS encryption</li>
+        <li><strong>HTTPS:</strong> Data sent to AI providers over the internet uses HTTPS/TLS encryption. A custom provider or local model on your own machine or network can use plain HTTP</li>
         <li><strong>Data Masking:</strong> PII and sensitive data is automatically masked before transmission</li>
         <li><strong>Optional Transmission:</strong> You can choose local-only processing to avoid any external data transmission</li>
     </ul>
@@ -115,11 +117,13 @@
         <li><strong>OpenAI:</strong> Subject to OpenAI's privacy policy and terms of service</li>
         <li><strong>Anthropic:</strong> Subject to Anthropic's privacy policy and terms of service</li>
         <li><strong>Google:</strong> Subject to Google's privacy policy and terms of service</li>
+        <li><strong>Custom provider:</strong> Subject to the policies of whoever runs the service at the address you enter. We don't review or control it</li>
     </ul>
 
     <h3>Data Sent to AI Providers</h3>
     <ul>
         <li><strong>Masked Request Data:</strong> Method, path, and one example request and response per endpoint</li>
+        <li><strong>Your API Key:</strong> Sent only to the provider it belongs to, with each request and to read the list of models it can use. Reading that list sends no recorded data</li>
         <li><strong>Masking:</strong> Credentials and values that look personal are masked first. Masking works by pattern and can miss some, so you are asked before anything that still looks sensitive is sent</li>
         <li><strong>User Control:</strong> You can disable cloud AI and use local models instead</li>
     </ul>
@@ -137,7 +141,7 @@
     <h3>Privacy Settings</h3>
     <ul>
         <li><strong>Local Mode:</strong> Process everything offline without external API calls</li>
-        <li><strong>Cloud Mode:</strong> Use cloud AI with data masking, over HTTPS</li>
+        <li><strong>Cloud Mode:</strong> Use cloud AI with data masking</li>
         <li><strong>Custom Masking:</strong> Define your own sensitive data patterns</li>
     </ul>
 
@@ -156,7 +160,7 @@
 
     <h3>Limited Sharing</h3>
     <ul>
-        <li><strong>AI Processing Only:</strong> Masked data may be sent to AI providers you have added a key for for code generation</li>
+        <li><strong>AI Processing Only:</strong> Masked data may be sent to AI providers you have set up, for code generation</li>
         <li><strong>User Controlled:</strong> All sharing is explicitly controlled by user choices</li>
     </ul>
 

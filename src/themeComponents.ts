@@ -166,6 +166,12 @@ const overlays: ThemedComponents = {
     styleOverrides: { root: ({ theme }) => ({ ...theme.typography.body2, minHeight: `${target.desktop}px !important`, '&.Mui-focusVisible': { outlineOffset: -2 } }) },
   },
   MuiMenu: { styleOverrides: { paper: ({ theme }) => ({ border: `1px solid ${theme.palette.divider}`, borderRadius: radius.control }) } },
+  MuiAutocomplete: {
+    styleOverrides: {
+      paper: ({ theme }) => ({ ...theme.typography.body2, border: `1px solid ${theme.palette.divider}`, borderRadius: radius.control }),
+      listbox: { '&& .MuiAutocomplete-option': { minHeight: target.desktop } },
+    },
+  },
   MuiListSubheader: {
     styleOverrides: {
       root: ({ theme }) => ({ ...theme.typography.caption, lineHeight: '32px', color: theme.palette.text.secondary, backgroundColor: theme.palette.background.paper }),

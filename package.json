@@ -18,6 +18,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:ui": "node e2e/ui.js",
+    "test:providers": "node e2e/providers.js",
     "benchmark": "node e2e/benchmark.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

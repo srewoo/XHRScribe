@@ -280,7 +280,7 @@ export class ExportService {
 
 ## Quality Score: ${test.qualityScore}/10
 
-## Estimated Cost: $${test.estimatedCost.toFixed(4)}
+## Estimated Cost: ${test.estimatedCost === undefined ? 'not known for this model' : `$${test.estimatedCost.toFixed(4)}`}
 
 ## Code:
 
@@ -342,7 +342,7 @@ ${test.suggestions?.length ? `## Suggestions:\n${test.suggestions.map((s) => `- 
         <div class="metadata">
             <p><strong>Framework:</strong> ${test.framework}</p>
             <p><strong>Quality Score:</strong> ${test.qualityScore}/10</p>
-            <p><strong>Estimated Cost:</strong> $${test.estimatedCost.toFixed(4)}</p>
+            <p><strong>Estimated Cost:</strong> ${test.estimatedCost === undefined ? 'not known for this model' : `$${test.estimatedCost.toFixed(4)}`}</p>
             <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
         </div>
         <h2>Code</h2>
